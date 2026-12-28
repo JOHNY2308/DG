@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const html=readFileSync('index.html','utf8');
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length);
+for(const id of ['xrReset','xrResetSettings','xrAlign','xrExit','xrDiag','mapButton','miniWrap','miniTiles','miniCredit','mapDialog','zoomIn','zoomOut','centerMap','simToggle','local','teleport','prevHole','nextHole','chooseHole','teeTarget','basketTarget','go','demo','resume','refreshApp','retry','calibrate','next'])assert.ok(ids.includes(id),id);
+let ctx=new Proxy({}, {get:(o,k)=>k==='createLinearGradient'?()=>({addColorStop(){}}):k in o?o[k]:()=>{}});
+class El {
+ constructor(id=''){this.id=id;this.textContent='';this.children=[];this.dataset={};this.style={};this.attributes={};this.handlers={};this.hidden=false;this.open=false;this.clientWidth=100;this.clientHeight=100;this.value='';this.classList={toggle(){},add(){},remove(){}}}
+ addEventListener(type,fn,capture=false){(this.handlers[type]??=[]).push({fn,capture})}
+ emit(type,ev={}){for(const {fn} of this.handlers[type]??[])fn(ev)}
+ replaceChildren(...a){this.children=a}
+ add(el){this.children.push(el)}
+ append(...el){this.children.push(...el)}
+ setAttribute(k,v){this.attributes[k]=v}
+ show(){this.open=true}
+ showModal(){this.open=true}
+ close(){if(this.open){this.open=false;this.onclose?.()}}
+ getContext(){return ctx}
+ play(){return Promise.resolve()}
+}
+const els=Object.fromEntries(ids.map(id=>[id,new El(id)]));
+const moves=[-90,0,180,90].map(m=>{const el=new El;el.dataset.move=m;return el});
+const winHandlers={};
+globalThis.document={getElementById:id=>{assert.ok(els[id],'Missing DOM id '+id);return els[id]},createElement:()=>new El,querySelectorAll:s=>s==='[data-move]'?moves:[],addEventListener(){},body:new El};
+globalThis.window={addEventListener:(k,fn)=>winHandlers[k]=fn,removeEventListener:k=>delete winHandlers[k]};
+let time=1000;Object.defineProperty(globalThis,'performance',{value:{now:()=>time}});
+globalThis.devicePixelRatio=1;globalThis.Image=El;globalThis.Option=class{constructor(text,value){this.text=text;this.value=value}};
+const storage=new Map;globalThis.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
+globalThis.fetch=async url=>({ok:!url.includes('40885'),json:async()=>JSON.parse(readFileSync(url.includes('version.json')?'version.json':'courses/42807.json','utf8'))});
+let raf;globalThis.requestAnimationFrame=fn=>raf=fn;
+let gps,stopped=0,opened=0;
+Object.defineProperty(globalThis,'navigator',{value:{mediaDevices:{getUserMedia:async()=>{opened++;return{getTracks:()=>[{stop(){stopped++}}]}}},geolocation:{watchPosition:f=>{gps=f;return 1},clearWatch(){}},vibrate(){},xr:{isSessionSupported:async()=>false}}});
+globalThis.confirm=()=>false;globalThis.alert=()=>{};
+els.layout.value='42807';els.start.value='0';
+const settle=()=>new Promise(r=>setImmediate(r));
+const click=id=>els[id].onclick();
+const text=(id)=>els[id].textContent;
+const pressed=id=>els[id].attributes['aria-pressed'];
+const tick=()=>{time+=300;raf()};
+await import('./app.js');await settle();await settle();
+assert.equal(els.start.children.length,18);
+assert.match(text('dataStatus'),/18 лунок · 1861 м · PAR 58/);
+await click('demo');await settle();tick();
+assert.equal(opened,1);assert.equal(text('holeLabel'),'ТИ 1');assert.equal(text('teeDist'),'8 м');assert.equal(text('basketDist'),'95 м');
+assert.equal(pressed('teeTarget'),'true');assert.equal(pressed('basketTarget'),'false');
+click('basketTarget');assert.equal(pressed('basketTarget'),'true');assert.match(text('next'),/Следующая ти/);
+click('teeTarget');assert.equal(pressed('teeTarget'),'true');click('next');assert.equal(pressed('basketTarget'),'true');click('next');assert.equal(text('holeLabel'),'ТИ 2');assert.equal(pressed('teeTarget'),'true');
+click('prevHole');click('prevHole');assert.equal(text('holeLabel'),'ТИ 18');click('nextHole');assert.equal(text('holeLabel'),'ТИ 1');
+click('chooseHole');assert.equal(els.holeDialog.open,true);assert.equal(els.holeGrid.children.length,18);els.holeGrid.children[5].onclick();assert.equal(text('holeLabel'),'ТИ 6');assert.equal(els.holeDialog.open,false);
+els.holesNav.emit('pointerdown',{pointerId:1,pointerType:'touch',clientX:240,clientY:100});els.holesNav.emit('pointerup',{pointerId:1,clientX:100,clientY:100,preventDefault(){}});assert.equal(text('holeLabel'),'ТИ 7');
+click('local');let dist=text('teeDist');moves[1].onclick();assert.notEqual(text('teeDist'),dist);assert.equal(text('teeDist'),'6 м');moves[2].onclick();assert.equal(text('teeDist'),'8 м');
+await click('teleport');assert.equal(text('holeLabel'),'ТИ 1');assert.equal(text('teeDist'),'15 м');click('nextHole');assert.equal(text('holeLabel'),'ТИ 2');assert.equal(text('teeDist'),'15 м');
+tick();assert.ok(els.miniTiles.children.length);assert.ok(els.miniTiles.children.every(i=>i.src.startsWith('https://tile.openstreetmap.org/')));
+click('mapButton');assert.equal(els.mapDialog.open,true);assert.ok(els.tiles.children.length);const tileURL=els.tiles.children[0].src;click('zoomIn');assert.notEqual(els.tiles.children[0].src,tileURL);click('zoomOut');click('centerMap');click('mapClose');assert.equal(els.mapDialog.open,false);
+click('settings');assert.equal(els.panel.open,true);click('close');click('back');assert.equal(els.nav.hidden,true);assert.ok(stopped>0);
+els.start.value='6';click('go');await settle();assert.equal(text('holeLabel'),'ТИ 7');assert.equal(text('progress'),'1/18');assert.equal(text('teeDist'),'— м');gps({coords:{latitude:55.71,longitude:37.54,accuracy:4}});tick();assert.match(text('teeDist'),/^\d+ м$/);click('basketTarget');assert.equal(JSON.parse(storage.get('dg15-round')).phase,1);click('back');click('resume');await settle();assert.equal(text('holeLabel'),'ТИ 7');assert.equal(pressed('basketTarget'),'true');click('back');
+console.log('UI smoke: camera API mock, all 18 holes, custom start, direct targets, swipe, movement, local/park demo, both OSM tile layers, zoom, settings, save/resume OK');
