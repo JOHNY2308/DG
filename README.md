@@ -1,8 +1,4 @@
-# DiscGolf AR 1.8.2
-Загрузите содержимое архива с сохранением папок в корень репозитория DG. index.html должен начинаться с <!doctype html>. scripts/sync.mjs не является страницей сайта.
+DiscGolf AR 2.0.0
+Upload all files preserving directories. AR Pro uses a locally detected floor and compass alignment; GPS accuracy and terrain limit geographic placement. Demo local tracks physical movement; park demo uses virtual arrows. AR Lite fallback. WebXR hardware testing required.
 
-Обновление: Service Worker не кеширует HTML, JS, CSS; запросы обходят HTTP-кеш. Кешируются только координаты. Полный офлайн-запуск временно отключён. version.json проверяется при запуске и возвращении на вкладку. Для первой миграции со старого SW может понадобиться однократное удаление данных сайта.
-
-AR Pro — отдельное локальное демо WebXR Hit Test, Three.js CDN, HTTPS и совместимый Android/Chrome/ARCore. AR Lite — GPS, Metrix 42807, OSM, симулятор. 40885 не загружен. Физическое тестирование WebXR не проводилось.
-
-Для синхронизации настройте секрет METRIX_URL_TEMPLATE с {id}. Не публикуйте ключ.
+2.0: gravity-aligned WebXR, local ground smoothing in real navigation, manual north alignment, diagnostics and explicit unknown distant terrain. No digital elevation model included. Demo ground remains fixed.
