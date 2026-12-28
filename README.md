@@ -1,5 +1,1 @@
-# DiscGolf AR 1.5 preview
-Deploy all files to GitHub Pages root. HTTPS required. Demo with camera is independent of course data. Real rounds require verified coordinates. Configure repository secret METRIX_URL_TEMPLATE with the actual authorized Metrix course API URL, including {id} placeholder, then run Sync layouts. The endpoint and response schema have not been verified against live Metrix. No real coordinates are bundled. Map is a schematic plot, not a basemap. AR uses Canvas, not WebXR. Physical sensors and browser integration not tested for this version. No OB/Mando, route editor or arbitrary course search yet.
-
-## 1.6
-Bundled actual Metrix 42807 response. No key required for navigation. 40885 remains unavailable until synced. Physical device testing pending.
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="42" fill="#142127"/><ellipse cx="96" cy="96" rx="66" ry="34" transform="rotate(-25 96 96)" fill="#cefa59"/><ellipse cx="96" cy="90" rx="42" ry="17" transform="rotate(-25 96 90)" fill="#142127"/></svg>
