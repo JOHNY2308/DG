@@ -15,6 +15,8 @@ class El {
  show(){this.open=true}
  showModal(){this.open=true}
  close(){if(this.open){this.open=false;this.onclose?.()}}
+ getBoundingClientRect(){return {left:0,top:0,width:this.clientWidth,height:this.clientHeight}}
+ setPointerCapture(){}
  getContext(){return ctx}
  play(){return Promise.resolve()}
 }
@@ -30,7 +32,7 @@ const storage=new Map;globalThis.localStorage={getItem:k=>storage.get(k)??null,s
 globalThis.fetch=async url=>({ok:!url.includes('40885'),json:async()=>JSON.parse(readFileSync(url.includes('version.json')?'version.json':'courses/42807.json','utf8'))});
 let raf;globalThis.requestAnimationFrame=fn=>raf=fn;
 let gps,stopped=0,opened=0,wakes=0,releases=0;
-Object.defineProperty(globalThis,'navigator',{value:{mediaDevices:{getUserMedia:async()=>{opened++;return{getTracks:()=>[{stop(){stopped++}}]}}},geolocation:{watchPosition:f=>{gps=f;return 1},clearWatch(){}},vibrate(){},wakeLock:{request:async()=>{wakes++;return{released:false,async release(){if(!this.released){this.released=true;releases++}},addEventListener(){}}}},xr:{isSessionSupported:async()=>false}}});
+Object.defineProperty(globalThis,'navigator',{value:{mediaDevices:{getUserMedia:async()=>{opened++;return{getTracks:()=>[{stop(){stopped++}}]}}},geolocation:{watchPosition:f=>{gps=f;return 1},clearWatch(){},getCurrentPosition:f=>f({coords:{latitude:55.70429,longitude:37.55693,accuracy:7}})},vibrate(){},wakeLock:{request:async()=>{wakes++;return{released:false,async release(){if(!this.released){this.released=true;releases++}},addEventListener(){}}}},xr:{isSessionSupported:async()=>false}}});
 globalThis.confirm=()=>false;globalThis.alert=()=>{};
 els.layout.value='42807';els.start.value='0';
 const settle=()=>new Promise(r=>setImmediate(r));
@@ -82,3 +84,17 @@ assert.equal(els.xrResumePanel.hidden,false);assert.equal(text('holeLabel'),oldH
 click('back');assert.equal(tabStorage.get('dg-active-round-v1'),undefined);
 console.log('Lifecycle UI: lock/end/unlock stays Pro paused; explicit resumption or Lite, camera restart, pagehide and tab reload preserve hole, target and position; finishing clears checkpoint OK');
 console.log('UI smoke: camera API mock, all 18 holes, custom start, direct targets, swipe, movement, local/park demo, both OSM tile layers, zoom, settings, save/resume OK');
+
+// Park editor and shared basemap controls, exercised with DOM/GPS/network doubles.
+click('newPark');assert.equal(els.parkEditor.open,true);assert.match(text('parkStatus'),/GPS ±7/);
+els.parkName.value='Мой парк';els.parkName.oninput();click('parkGpsMark');assert.match(text('editTee'),/✓/);assert.equal(pressed('editBasket'),'true');
+const tap=(x,y)=>{const event={pointerId:1,clientX:x,clientY:y,target:{closest:()=>false}};els.editorMap.onpointerdown(event);els.editorMap.onpointerup(event)};
+tap(35,65);assert.match(text('editBasket'),/✓/);assert.match(text('parkCounts'),/1 \/ 1/);
+click('parkLayer');assert.ok(els.editorTiles.children.every(x=>x.src.includes('arcgisonline')));assert.equal(storage.get('dg-map-layer'),'satellite');
+click('parkAdd');click('parkCenterMark');click('parkSave');await settle();assert.match(text('dataStatus'),/Черновик/);assert.equal(els.go.disabled,true);const parkid=els.layout.value;
+click('editPark');click('parkNext');tap(30,65);assert.match(text('parkCounts'),/2 \/ 2/);els.parkPar.value='4';els.parkPar.onchange();click('parkSave');await settle();
+assert.equal(els.layout.value,parkid);assert.equal(els.start.children.length,2);assert.match(text('dataStatus'),/PAR 7/);
+els.start.value='1';click('go');await settle();gps({coords:{latitude:55.70429,longitude:37.55693,accuracy:7}});tick();assert.equal(text('holeLabel'),'ТИ 2');assert.ok(els.miniTiles.children.every(x=>x.src.includes('arcgisonline')));
+click('mapButton');assert.ok(els.tiles.children.every(x=>x.src.includes('arcgisonline')));click('mapLayer');assert.ok(els.tiles.children.every(x=>x.src.includes('openstreetmap')));assert.ok(els.miniTiles.children.every(x=>x.src.includes('openstreetmap')));click('mapClose');click('back');
+click('importOpen');els.metrixLink.value='https://discgolfmetrix.com/course/42807';els.metrixCode.value='';await click('importMetrix');assert.equal(els.parkEditor.open,true);assert.match(text('parkCounts'),/18 \/ 18/);click('parkSave');await settle();assert.equal(els.layout.value,'metrix-42807');assert.equal(els.start.children.length,18);
+console.log('Park editor UI mock: GPS, map tap, switch layer, draft, reopen, PAR, save, select, start 2, both nav maps and Metrix snapshot import OK');

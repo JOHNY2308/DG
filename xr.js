@@ -1,9 +1,9 @@
-import {updateGround,updateHeading,groundConfidence} from './terrain.js?v=280';
-import {distance,bearing} from './core.js?v=280';
-import {worldVector,geoVector} from './spatial.js?v=280';
-import {FloorScanner,isFloorCandidate} from './floor-scan.js?v=280';
-import {makeTeeAnchor,anchoredPosition} from './placement.js?v=280';
-import {validateFloorMemory,captureFloorMemory,restoreFloorEstimate,compareFloorEstimate} from './floor-memory.js?v=280';
+import {updateGround,updateHeading,groundConfidence} from './terrain.js?v=301';
+import {distance,bearing} from './core.js?v=301';
+import {worldVector,geoVector} from './spatial.js?v=301';
+import {FloorScanner,isFloorCandidate} from './floor-scan.js?v=301';
+import {makeTeeAnchor,anchoredPosition} from './placement.js?v=301';
+import {validateFloorMemory,captureFloorMemory,restoreFloorEstimate,compareFloorEstimate} from './floor-memory.js?v=301';
 export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rememberFloor=()=>{},beginDemo,state,movePhysical,alignLocal,reportHeading,placeLocalTee=()=>null,loadThree=()=>import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js')}){
  const $=id=>document.getElementById(id), start=$('xrStart'), nav=$('xrNav'), status=$('xrStatus'), resumeButton=$('resumeXR'), tools=$('xrTools'), hint=$('xrHint'), diag=$('xrDiag');
  let T,supported=false;try{supported=!!navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar');if(supported)T=await loadThree()}catch(e){status.textContent=e.message}

@@ -112,3 +112,66 @@ body.pro-paused #camera,body.pro-paused #ar{visibility:hidden!important}
 #xrHint[data-floor=restored]{color:#ffdc91;border:1px solid #ffcf6650}
 #xrHint[data-floor=auto]{color:#90e6ff;border:1px solid #50e5ff45}
 #xrHint[data-floor=manual]{color:#d9ff9a}
+
+/* 3.0 Park library and interactive editor */
+#setup{overflow:auto;justify-content:flex-start;padding:max(24px,env(safe-area-inset-top)) 22px 24px;gap:12px}
+#setup h1{font-size:clamp(28px,6vw,42px)}
+#setup label{display:flex;flex-direction:column;gap:5px}
+#setup select{width:100%;margin:0;white-space:normal;overflow:hidden;text-overflow:ellipsis}
+#setup button[hidden],#parkEditor button[hidden]{display:none}
+#setup .parkActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#setup .parkActions button,#editPark{background:#243941;color:#e3eff4;border:1px solid #ffffff24;border-radius:14px;padding:12px 8px}
+#setup #load{background:#22363e;color:#b9daef;font-size:13px;padding:9px}
+#setup #dataStatus{font-size:13px;overflow-wrap:anywhere;line-height:1.4}
+#setup #xrStatus{font-size:12px}
+#mapDialog .mapHeadActions{display:flex;align-items:center;gap:5px}
+#mapDialog #mapLayer{width:auto;min-width:72px;padding:8px 11px;font-size:12px;background:#223b47;color:#fff}
+#courseTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#attribution{font-size:9px;white-space:normal;max-width:90%;text-align:right}
+#parkEditor,#metrixDialog{pointer-events:auto;color:#edf5f5;background:#16252c;border:1px solid #46616d;max-height:calc(100dvh - 16px);overflow:auto;padding:14px}
+#parkEditor{width:min(97vw,680px);margin:auto;box-shadow:0 12px 55px #000b;border-radius:17px}
+#metrixDialog{width:min(94vw,480px)}
+#parkEditor::backdrop,#metrixDialog::backdrop{background:#071016b9}
+.editorHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.editorHead h2{margin:0;font-size:21px}
+.editorHead button{width:42px!important;flex:0 0 42px!important;height:42px;margin:0!important;background:#29414d;color:white;padding:5px}
+#parkEditor input,#metrixDialog input:not([type=file]){display:block;width:100%;padding:11px 12px;border:1px solid #47606b;border-radius:12px;background:#101d23;color:white;font:inherit;min-width:0;margin:6px 0}
+#metrixDialog label{display:block;margin:10px 0;font-size:13px}
+#metrixDialog .muted,#importStatus{font-size:13px;line-height:1.4}
+.fileButton{border:1px solid #5b7782;border-radius:12px;padding:10px;overflow:hidden}
+.fileButton input{display:block;margin:8px 0 0;max-width:100%}
+#editorMap{width:100%;height:clamp(190px,32dvh,350px);position:relative;overflow:hidden;border:1px solid #48606a;border-radius:14px;background:#22363c;touch-action:none}
+#editorTiles,#editorOverlay{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+#editorTiles img{position:absolute;width:256px;height:256px;max-width:none;pointer-events:none}
+#editorOverlay{object-fit:fill;pointer-events:none}
+#editorCross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;color:white;text-shadow:0 0 4px #000,0 0 3px #000;font-size:31px;font-weight:700}
+#editorMapControls{position:absolute;right:5px;top:5px;display:grid;gap:4px}
+#editorMapControls button{width:auto;min-width:37px;min-height:37px;font-size:14px;margin:0;padding:5px 8px;border-radius:9px;background:#152b37e8;border:1px solid #ffffff35;color:white}
+#editorCredit{position:absolute;right:3px;bottom:2px;color:#fff;background:#142127cb;font-size:9px;max-width:90%;text-align:right}
+.editorRow{display:flex;gap:6px;align-items:center;margin-top:5px}
+.editorRow button{min-width:0;flex:1;margin:0!important;padding:9px 5px;border-radius:10px;font-size:13px;min-height:38px;background:#293f48;color:white;border:1px solid #ffffff16}
+.editorRow strong{flex:1;text-align:center;white-space:nowrap;font-size:14px}
+.editorRow label{white-space:nowrap;font-size:12px}
+.editorRow select{margin:0;padding:6px;border-radius:8px;font-size:13px}
+#parkPrev,#parkNext{flex:0 0 40px;font-size:20px;padding:0}
+#parkList{display:flex;overflow-x:auto;gap:4px;margin:4px 0 0}
+#parkList button{width:auto;flex:0 0 auto;min-width:36px;margin:0;padding:6px 9px;border-radius:9px;background:#243a45;color:white;font-size:12px}
+#parkList button[aria-pressed=true]{background:#caff58;color:#142127}
+#editTee[aria-pressed=true]{background:#caff58;color:#142127}
+#editBasket[aria-pressed=true]{background:#50e5ff;color:#142127}
+#parkSave{background:#caff58;color:#142127}
+#parkCounts,#parkLength,#parkStatus{font-size:12px;line-height:1.3;margin:5px 0}
+#parkStatus{color:#d5e6ee;min-height:16px}
+#parkEditor button:disabled{opacity:.35}
+#parkDelete{background:transparent;color:#ffaaaa;border:1px solid #ffaaaa30;font-size:12px;margin:5px 0 0;padding:8px}
+@media(min-height:850px){#setup{justify-content:center}}
+#setup>*{flex-shrink:0}
+
+/* 3.0.1: Metrix integration code instructions */
+.metrixHelp{display:grid;gap:8px;margin:10px 0 14px;padding:12px;border:1px solid #49616b;border-radius:12px;background:#20323a;font-size:13px;line-height:1.45}
+.metrixHelp strong{font-size:14px}
+.metrixHelp ol{margin:0;padding-left:22px}
+.metrixHelp li+li{margin-top:5px}
+.metrixHelp .metrixAccountLink{display:block;color:#ceff6b;background:#15272d;border:1px solid #b5eb4c66;text-decoration:none;padding:10px;border-radius:8px;font-weight:700;text-align:center}
+.metrixHelp .metrixAccountLink:focus-visible{outline:2px solid #ceff6b;outline-offset:3px}
+.metrixHelp p{margin:0}
