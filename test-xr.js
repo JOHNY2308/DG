@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {initXR} from './xr.js';
+import {localTeeFromHit,destinationPoint} from './placement.js';
 const html=readFileSync('index.html','utf8');
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(ids).size,ids.length);
@@ -22,7 +23,7 @@ class Obj {
  traverse(fn){fn(this);for(const x of this.children)x.traverse(fn)}
 }
 class Shape{moveTo(){}lineTo(){}closePath(){}}
-class El extends EventTarget{constructor(id){super();this.id=id;this.hidden=false;this.disabled=false;this.textContent='';this.dataset={};this.style={};this.open=false;this.value=0}getContext(){return{clearRect(){},fillText(){}}}close(){this.open=false}remove(){}}
+class El extends EventTarget{constructor(id){super();this.id=id;this.hidden=false;this.disabled=false;this.textContent='';this.dataset={};this.style={};this.open=false;this.value=0}setAttribute(k,v){this[k]=v}getContext(){return{clearRect(){},fillText(){}}}close(){this.open=false}remove(){}}
 const els=Object.fromEntries(ids.map(id=>[id,new El(id)]));
 const main=new El('main'),classes=new Set;
 globalThis.document={getElementById:id=>{assert.ok(els[id],'Missing DOM id '+id);return els[id]},querySelector:s=>main,createElement:()=>new El,body:{classList:{add:c=>classes.add(c),remove:c=>classes.delete(c)},append(){}}};
@@ -39,14 +40,15 @@ class Session extends EventTarget{async requestReferenceSpace(){return{}}async r
 let vibrations=0;
 Object.defineProperty(globalThis,'navigator',{value:{xr:{isSessionSupported:async()=>true,requestSession:async()=>{xrSession=new Session;return xrSession}},vibrate(){vibrations++}}});
 globalThis.alert=(e)=>{throw Error(e)};
-let active=true,phase=1,aligns=0,pauses=0,resumes=0,begins=0,moves=0;
-const position=[55.71,37.54],hole={number:6,par:3,length:87,tee:[55.71005,37.54],basket:[55.71084,37.54]};
-await initXR({pauseCamera:()=>pauses++,resumeCamera:()=>resumes++,beginDemo:()=>begins++,state:()=>({active,demo:true,position,heading:0,source:'Компас',fresh:true,hole,phase}),movePhysical:()=>moves++,alignLocal:()=>aligns++,reportHeading:()=>{},loadThree:async()=>T});
+let active=true,phase=1,aligns=0,pauses=0,resumes=0,begins=0,moves=0,placements=0,simMode='park',localPristine=false,localEpoch=1,virtualMotion={east:0,north:0};
+let position=[55.71,37.54],hole={number:6,par:3,length:87,tee:[55.71005,37.54],basket:[55.71084,37.54]};
+await initXR({pauseCamera:()=>pauses++,resumeCamera:()=>resumes++,beginDemo:()=>begins++,state:()=>({active,demo:true,position,heading:0,source:'Компас',fresh:true,hole,phase,simMode,localPristine,localEpoch,virtualMotion}),placeLocalTee:({viewer,hit,offset})=>{assert.equal(simMode,'local');placements++;localPristine=false;hole=localTeeFromHit(position,hole,viewer,hit,offset);return hole},movePhysical:(az,m)=>{moves++;position=destinationPoint(position,az,m)},alignLocal:()=>aligns++,reportHeading:()=>{},loadThree:async()=>T});
 assert.equal(els.xrStart.disabled,false);
-await els.xrStart.onclick();const renderer=lastRenderer;
+await els.xrStart.onclick();let renderer=lastRenderer;
 assert.equal(begins,1);assert.equal(pauses,1);assert.ok(classes.has('floor-scanning'));assert.equal(els.floorConfirm.disabled,true);
 const hit=(y=0,x=0,z=-1.5,n=1)=>({getPose:()=>({transform:{matrix:[1,0,0,0,0,n,0,0,0,0,1,0,x,y,z,1]}})});
-const frame=(results=[],tracking=true)=>{clock+=100;renderer.loop(clock,{getViewerPose:()=>tracking?{transform:{position:{x:0,y:1.35,z:0},orientation:{x:0,y:0,z:0,w:1}}}:null,getHitTestResults:()=>results})};
+let viewerPosition={x:0,y:1.35,z:0};
+const frame=(results=[],tracking=true)=>{clock+=100;renderer.loop(clock,{getViewerPose:()=>tracking?{transform:{position:viewerPosition,orientation:{x:0,y:0,z:0,w:1}}}:null,getHitTestResults:()=>results})};
 const obj=name=>renderer.scene.children.find(x=>x.name===name);
 frame([]);
 assert.equal(obj('floorMarker').visible,false);assert.equal(obj('tee').visible,false);assert.equal(obj('basketBeam').visible,false);
@@ -70,7 +72,7 @@ frame([],false);assert.equal(els.floorConfirm.disabled,true);assert.equal(obj('f
 for(let i=0;i<8;i++)frame([hit()]);
 assert.equal(els.floorConfirm.disabled,false);
 els.floorConfirm.onclick();assert.ok(!classes.has('floor-scanning'));assert.equal(els.floorScanPanel.hidden,true);assert.equal(aligns,1);assert.equal(vibrations,1);
-frame([hit(1.0)]);assert.equal(obj('tee').visible,true);assert.equal(obj('basketBeam').visible,true);assert.equal(obj('tee').position.y,0);assert.equal(obj('floorMarker').visible,true);
+frame([hit(1.0)]);assert.equal(obj('tee').visible,true);assert.equal(obj('basketBeam').visible,true);assert.equal(obj('tee').position.y,0);assert.equal(obj('floorMarker').visible,true);assert.equal(placements,0);assert.equal(els.teeOnFloor.hidden,true);
 for(let i=0;i<47;i++)frame([]);
 assert.equal(obj('floorMarker').visible,false,'confirmation marker times out');
 els.xrReset.onclick();assert.ok(classes.has('floor-scanning'));assert.equal(els.floorConfirm.disabled,true);
@@ -84,4 +86,22 @@ els.floorCancel.onclick();await Promise.resolve();assert.equal(resumes,1);assert
 // AR Pro button still launches from the existing round.
 await els.xrNav.onclick();assert.equal(begins,1);assert.equal(pauses,2);assert.ok(classes.has('floor-scanning'));
 await xrSession.end();assert.equal(resumes,2);
-console.log('XR integration mock: auto scan, yellow/green world marker, pending/confirmed gating, tracking loss, 4.5s marker, rescan preserving round, reference reset, exit and resume camera OK');
+// Fresh local demo: a confirmed point places the existing tee exactly on that world hit.
+simMode='local';localPristine=true;phase=0;localEpoch++;virtualMotion={east:0,north:0};viewerPosition={x:.4,y:1.5,z:-.2};
+await els.xrStart.onclick();renderer=lastRenderer;
+for(let i=0;i<8;i++)frame([hit(-.18,1.1,-2.0)]);
+assert.equal(els.floorConfirm.disabled,false);els.floorConfirm.onclick();frame([]);
+assert.equal(placements,1);assert.equal(els.teeOnFloor.hidden,false);
+let tee=obj('tee');assert.ok(Math.abs(tee.position.x-1.1)<1e-9);assert.ok(Math.abs(tee.position.z+2.0)<1e-9);assert.ok(Math.abs(tee.position.y+.18)<1e-9);
+assert.equal(obj('floorMarker').visible,true);assert.equal(tee.children[0].name,'teePad');
+assert.ok(tee.children[0].children.every(mesh=>mesh.position.y<=.008));
+viewerPosition={x:.7,y:1.5,z:-.4};frame([]);
+assert.ok(Math.abs(tee.position.x-1.1)<1e-9);assert.ok(Math.abs(tee.position.z+2)<1e-9,'physical movement must not shift tee');
+virtualMotion={east:0,north:2};position=destinationPoint(position,0,2);frame([]);
+assert.ok(Math.abs(tee.position.z-0)<1e-9,'virtual forward move brings tee two meters closer');
+assert.ok(Math.abs(tee.position.y+.18)<1e-9);
+phase=1;els.teeOnFloor.onclick();frame([]);assert.equal(placements,2);assert.equal(phase,1);assert.equal(obj('basketBeam').visible,true);
+assert.ok(Math.abs(tee.position.x-1.1)<1e-9);assert.ok(Math.abs(tee.position.z+2)<1e-9);
+els.xrShowMark.onclick();frame([]);assert.equal(obj('floorMarker').visible,false);
+await xrSession.end();assert.equal(resumes,3);
+console.log('XR integration mock: auto scan, yellow/green world marker, pending/confirmed gating, tracking loss, 4.5s marker, rescan preserving round, reference reset, exit and resume camera; local point placement, near-zero pad layers, world lock, virtual movement, manual reattach and marker toggle OK');

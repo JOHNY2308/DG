@@ -83,3 +83,9 @@ body.floor-scanning #nav:has(dialog[open]) #floorScanPanel{visibility:hidden}
 #floorAlternative{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #floorAlternative button{min-width:0;min-height:44px;background:#14232de8;border:1px solid #ffffff35;color:#fff;border-radius:15px;font-size:12px;padding:8px}
 @media(max-height:500px){#floorCard{top:55px;padding:9px}#floorStage{font-size:16px}#floorInstruction{font-size:11px}#floorProgress{margin:5px 0}#floorActions{gap:4px}#floorConfirm{min-height:40px;padding:8px}#floorAlternative button{min-height:34px}}
+
+/* 2.6 — a second action only for local demo. Keep the floor status compact. */
+#xrQuick{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;max-width:100%}
+#xrTools #teeOnFloor{min-height:38px;border:1px solid #caff5890;border-radius:14px;color:#caff58;background:#14232de8;padding:7px 12px;font-size:12px;box-shadow:0 4px 14px #0006}
+#teeOnFloor[hidden]{display:none!important}
+#xrShowMark[aria-pressed=true]{background:#e2ff9a;color:#142127}

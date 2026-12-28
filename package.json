@@ -3,6 +3,6 @@
   "scripts": {
     "test": "node test.js",
     "test:ui": "node test-ui.js",
-    "test:floor": "node test-floor.js && node test-xr.js"
+    "test:floor": "node test-floor.js && node test-placement.js && node test-xr.js"
   }
 }
