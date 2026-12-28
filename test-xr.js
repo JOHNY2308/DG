@@ -1,0 +1,87 @@
+// Integration test: execute actual WebXR controller against mocked Three.js and XR frames.
+// No claim of physical ARCore / browser testing.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {initXR} from './xr.js';
+const html=readFileSync('index.html','utf8');
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+assert.equal(new Set(ids).size,ids.length);
+class Vec {
+ constructor(x=0,y=0,z=0){this.set(x,y,z)}
+ set(x,y,z){Object.assign(this,{x,y,z});return this}
+ copy(v){return this.set(v.x,v.y,v.z)}
+ applyQuaternion(){return this}
+}
+class Color {constructor(hex){this.hex=hex}setHex(hex){this.hex=hex}}
+class Mat{constructor(options={}){Object.assign(this,options);this.color=new Color(options.color)}clone(){return new Mat({...this,color:this.color.hex})}dispose(){}}
+class Geometry{rotateX(){return this}dispose(){}}
+class Obj {
+ constructor(geometry,material){Object.assign(this,{geometry,material,visible:true,children:[],position:new Vec,rotation:new Vec,scale:new Vec})}
+ add(...o){this.children.push(...o)}
+ clone(){const c=new Obj(this.geometry,this.material);c.position.copy(this.position);c.children=this.children.map(x=>x.clone());return c}
+ traverse(fn){fn(this);for(const x of this.children)x.traverse(fn)}
+}
+class Shape{moveTo(){}lineTo(){}closePath(){}}
+class El extends EventTarget{constructor(id){super();this.id=id;this.hidden=false;this.disabled=false;this.textContent='';this.dataset={};this.style={};this.open=false;this.value=0}getContext(){return{clearRect(){},fillText(){}}}close(){this.open=false}remove(){}}
+const els=Object.fromEntries(ids.map(id=>[id,new El(id)]));
+const main=new El('main'),classes=new Set;
+globalThis.document={getElementById:id=>{assert.ok(els[id],'Missing DOM id '+id);return els[id]},querySelector:s=>main,createElement:()=>new El,body:{classList:{add:c=>classes.add(c),remove:c=>classes.delete(c)},append(){}}};
+let clock=0;Object.defineProperty(globalThis,'performance',{value:{now:()=>clock}});
+globalThis.innerWidth=390;globalThis.innerHeight=844;
+let lastRenderer;
+class Renderer{
+ constructor(){lastRenderer=this;this.domElement=new El;this.ref=new EventTarget;this.xr={setReferenceSpaceType(){},setSession:async()=>{},getReferenceSpace:()=>this.ref}}
+ setClearColor(){}setSize(){}setAnimationLoop(fn){this.loop=fn}render(scene){this.scene=scene}dispose(){}
+}
+const T={Group:Obj,Scene:Obj,PerspectiveCamera:Obj,Mesh:Obj,LineSegments:Obj,WebGLRenderer:Renderer,MeshBasicMaterial:Mat,LineBasicMaterial:Mat,PlaneGeometry:Geometry,EdgesGeometry:Geometry,RingGeometry:Geometry,CircleGeometry:Geometry,SphereGeometry:Geometry,CylinderGeometry:Geometry,ShapeGeometry:Geometry,Shape,CanvasTexture:class{dispose(){}},Vector3:Vec,Quaternion:class{},DoubleSide:2,AdditiveBlending:2};
+let xrSession;
+class Session extends EventTarget{async requestReferenceSpace(){return{}}async requestHitTestSource(){return{cancel(){}}}async end(){this.dispatchEvent(new Event('end'))}}
+let vibrations=0;
+Object.defineProperty(globalThis,'navigator',{value:{xr:{isSessionSupported:async()=>true,requestSession:async()=>{xrSession=new Session;return xrSession}},vibrate(){vibrations++}}});
+globalThis.alert=(e)=>{throw Error(e)};
+let active=true,phase=1,aligns=0,pauses=0,resumes=0,begins=0,moves=0;
+const position=[55.71,37.54],hole={number:6,par:3,length:87,tee:[55.71005,37.54],basket:[55.71084,37.54]};
+await initXR({pauseCamera:()=>pauses++,resumeCamera:()=>resumes++,beginDemo:()=>begins++,state:()=>({active,demo:true,position,heading:0,source:'Компас',fresh:true,hole,phase}),movePhysical:()=>moves++,alignLocal:()=>aligns++,reportHeading:()=>{},loadThree:async()=>T});
+assert.equal(els.xrStart.disabled,false);
+await els.xrStart.onclick();const renderer=lastRenderer;
+assert.equal(begins,1);assert.equal(pauses,1);assert.ok(classes.has('floor-scanning'));assert.equal(els.floorConfirm.disabled,true);
+const hit=(y=0,x=0,z=-1.5,n=1)=>({getPose:()=>({transform:{matrix:[1,0,0,0,0,n,0,0,0,0,1,0,x,y,z,1]}})});
+const frame=(results=[],tracking=true)=>{clock+=100;renderer.loop(clock,{getViewerPose:()=>tracking?{transform:{position:{x:0,y:1.35,z:0},orientation:{x:0,y:0,z:0,w:1}}}:null,getHitTestResults:()=>results})};
+const obj=name=>renderer.scene.children.find(x=>x.name===name);
+frame([]);
+assert.equal(obj('floorMarker').visible,false);assert.equal(obj('tee').visible,false);assert.equal(obj('basketBeam').visible,false);
+frame([hit(1.0),hit(0,0,-1.5,.1)]);
+assert.equal(els.floorScanPanel.dataset.stage,'searching');
+assert.equal(els.floorConfirm.disabled,true);
+frame([hit()]);
+assert.equal(els.floorScanPanel.dataset.stage,'stabilizing');
+assert.equal(obj('floorMarker').visible,true);
+assert.equal(obj('floorMarker').children[1].material.color.hex,0xffcf66);
+assert.equal(obj('tee').visible,false);
+els.floorConfirm.onclick();assert.equal(aligns,0,'premature tap must not confirm');
+for(let i=0;i<7;i++)frame([hit()]);
+assert.equal(els.floorScanPanel.dataset.stage,'ready');
+assert.equal(els.floorConfirm.disabled,false);
+assert.equal(obj('floorMarker').children[1].material.color.hex,0xcaff58);
+assert.ok(Math.abs(obj('floorMarker').position.y-.012)<1e-8);
+assert.equal(obj('tee').visible,false,'no navigation before confirmation');
+// Tracking loss invalidates a proposed but unconfirmed point.
+frame([],false);assert.equal(els.floorConfirm.disabled,true);assert.equal(obj('floorMarker').visible,false);
+for(let i=0;i<8;i++)frame([hit()]);
+assert.equal(els.floorConfirm.disabled,false);
+els.floorConfirm.onclick();assert.ok(!classes.has('floor-scanning'));assert.equal(els.floorScanPanel.hidden,true);assert.equal(aligns,1);assert.equal(vibrations,1);
+frame([hit(1.0)]);assert.equal(obj('tee').visible,true);assert.equal(obj('basketBeam').visible,true);assert.equal(obj('tee').position.y,0);assert.equal(obj('floorMarker').visible,true);
+for(let i=0;i<47;i++)frame([]);
+assert.equal(obj('floorMarker').visible,false,'confirmation marker times out');
+els.xrReset.onclick();assert.ok(classes.has('floor-scanning'));assert.equal(els.floorConfirm.disabled,true);
+frame([]);assert.equal(obj('tee').visible,false);
+for(let i=0;i<8;i++)frame([hit(-.20)]);
+assert.equal(els.floorConfirm.disabled,false);
+els.floorConfirm.onclick();frame([]);assert.ok(Math.abs(obj('tee').position.y+.20)<1e-8);assert.equal(aligns,1,'rescan does not reinitialize local round');
+assert.equal(obj('basketBeam').visible,true,'basket phase preserved');assert.equal(moves,0);assert.equal(hole.number,6);
+renderer.ref.dispatchEvent(new Event('reset'));frame([]);assert.equal(els.floorConfirm.disabled,true);assert.ok(classes.has('floor-scanning'));assert.equal(obj('tee').visible,false);
+els.floorCancel.onclick();await Promise.resolve();assert.equal(resumes,1);assert.ok(!classes.has('floor-scanning'));assert.equal(els.floorScanPanel.hidden,true);
+// AR Pro button still launches from the existing round.
+await els.xrNav.onclick();assert.equal(begins,1);assert.equal(pauses,2);assert.ok(classes.has('floor-scanning'));
+await xrSession.end();assert.equal(resumes,2);
+console.log('XR integration mock: auto scan, yellow/green world marker, pending/confirmed gating, tracking loss, 4.5s marker, rescan preserving round, reference reset, exit and resume camera OK');

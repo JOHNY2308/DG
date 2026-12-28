@@ -50,3 +50,36 @@ footer>#next{min-height:47px;font-size:15px;padding:11px 12px;border-radius:16px
 #nav:has(dialog[open]) #navigationCard{visibility:hidden}
 @media(max-height:700px){#miniWrap{width:86px;height:86px}#mapActions{gap:3px}#mapActions button{min-height:31px;padding:6px 10px}#navigationCard{gap:4px;padding:4px}#holesNav button,#holesNav #chooseHole{min-height:40px}#targets button{min-height:46px}footer{gap:4px}#xrTools{top:max(155px,calc(env(safe-area-inset-top) + 155px))}}
 @media(max-width:350px){footer{left:8px;right:8px}#targets button{gap:5px;padding:6px}.target-info{font-size:11px}.target-icon{font-size:16px}}
+
+/* 2.5 — dedicated floor calibration. Navigation returns as soon as the point is confirmed. */
+#floorScanPanel[hidden]{display:none!important}
+#floorScanPanel{position:absolute;inset:0;pointer-events:none;z-index:5}
+body.floor-scanning #nav footer,body.floor-scanning #scale,body.floor-scanning #notice,body.floor-scanning #edgeHint,body.floor-scanning #xrTools,body.floor-scanning #progress{visibility:hidden!important}
+body.floor-scanning #nav:has(dialog[open]) #floorScanPanel{visibility:hidden}
+#floorCard{position:absolute;top:max(66px,calc(env(safe-area-inset-top) + 60px));left:12px;right:12px;max-width:460px;margin:0 auto;padding:14px 15px 12px;background:#14232de8;border:1px solid #ffffff29;border-radius:20px;box-shadow:0 6px 24px #0005;text-align:center;backdrop-filter:blur(12px)}
+#floorStep{font-size:10px;font-weight:750;letter-spacing:.13em;color:#bed0d6}
+#floorStage{margin:5px 0 7px;font-size:21px;line-height:1.2}
+#floorInstruction{font-size:13px;line-height:1.4;color:#edf4f6;max-width:340px;margin:0 auto}
+#floorProgress{display:block;width:100%;height:5px;margin:12px 0 6px;appearance:none;border:0;border-radius:6px;overflow:hidden;background:#ffffff20}
+#floorProgress::-webkit-progress-bar{background:#ffffff20;border-radius:6px}
+#floorProgress::-webkit-progress-value{background:#ffcf66;border-radius:6px;transition:width .12s}
+#floorProgress::-moz-progress-bar{background:#ffcf66;border-radius:6px}
+#floorMeasure{display:block;color:#aabdc5;font-size:11px;min-height:14px;font-variant-numeric:tabular-nums}
+#floorScanPanel[data-stage=ready] #floorCard{border-color:#caff58a0}
+#floorScanPanel[data-stage=ready] #floorStage{color:#caff58}
+#floorScanPanel[data-stage=ready] #floorProgress::-webkit-progress-value{background:#caff58}
+#floorScanPanel[data-stage=ready] #floorProgress::-moz-progress-bar{background:#caff58}
+#floorAim{position:absolute;left:50%;top:50%;width:48px;height:48px;transform:translate(-50%,-50%);opacity:.85;filter:drop-shadow(0 1px 3px #000)}
+#floorAim i{position:absolute;width:13px;height:13px;border:2px solid #fff9}
+#floorAim i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0;border-radius:5px 0 0 0}
+#floorAim i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0;border-radius:0 5px 0 0}
+#floorAim i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0;border-radius:0 0 0 5px}
+#floorAim i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0;border-radius:0 0 5px 0}
+#floorScanPanel[data-stage=stabilizing] #floorAim,#floorScanPanel[data-stage=ready] #floorAim{visibility:hidden}
+#floorActions{position:absolute;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));display:grid;gap:8px;max-width:460px;margin:0 auto}
+#floorActions button{pointer-events:auto}
+#floorConfirm{width:100%;min-height:52px;font-size:16px;border-radius:17px}
+#floorConfirm:disabled{background:#14232deb;color:#b1c2c9;border:1px solid #ffffff35;opacity:1;cursor:default}
+#floorAlternative{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#floorAlternative button{min-width:0;min-height:44px;background:#14232de8;border:1px solid #ffffff35;color:#fff;border-radius:15px;font-size:12px;padding:8px}
+@media(max-height:500px){#floorCard{top:55px;padding:9px}#floorStage{font-size:16px}#floorInstruction{font-size:11px}#floorProgress{margin:5px 0}#floorActions{gap:4px}#floorConfirm{min-height:40px;padding:8px}#floorAlternative button{min-height:34px}}
