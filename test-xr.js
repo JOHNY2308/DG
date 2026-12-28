@@ -35,14 +35,15 @@ class Renderer{
  setClearColor(){}setSize(){}setAnimationLoop(fn){this.loop=fn}render(scene){this.scene=scene}dispose(){}
 }
 const T={Group:Obj,Scene:Obj,PerspectiveCamera:Obj,Mesh:Obj,LineSegments:Obj,WebGLRenderer:Renderer,MeshBasicMaterial:Mat,LineBasicMaterial:Mat,PlaneGeometry:Geometry,EdgesGeometry:Geometry,RingGeometry:Geometry,CircleGeometry:Geometry,SphereGeometry:Geometry,CylinderGeometry:Geometry,ShapeGeometry:Geometry,Shape,CanvasTexture:class{dispose(){}},Vector3:Vec,Quaternion:class{},DoubleSide:2,AdditiveBlending:2};
-let xrSession;
-class Session extends EventTarget{async requestReferenceSpace(){return{}}async requestHitTestSource(){return{cancel(){}}}async end(){this.dispatchEvent(new Event('end'))}}
+let xrSession,failRequest=false;
+class Session extends EventTarget{visibilityState='visible';async requestReferenceSpace(){return{}}async requestHitTestSource(){return{cancel(){}}}async end(){this.dispatchEvent(new Event('end'))}}
 let vibrations=0;
-Object.defineProperty(globalThis,'navigator',{value:{xr:{isSessionSupported:async()=>true,requestSession:async()=>{xrSession=new Session;return xrSession}},vibrate(){vibrations++}}});
+Object.defineProperty(globalThis,'navigator',{value:{xr:{isSessionSupported:async()=>true,requestSession:async()=>{if(failRequest)throw Error('Mock camera unavailable');xrSession=new Session;return xrSession}},vibrate(){vibrations++}}});
 globalThis.alert=(e)=>{throw Error(e)};
+let mode='lite',endReasons=[],readyCalls=0;
 let active=true,phase=1,aligns=0,pauses=0,resumes=0,begins=0,moves=0,placements=0,simMode='park',localPristine=false,localEpoch=1,virtualMotion={east:0,north:0};
 let position=[55.71,37.54],hole={number:6,par:3,length:87,tee:[55.71005,37.54],basket:[55.71084,37.54]};
-await initXR({pauseCamera:()=>pauses++,resumeCamera:()=>resumes++,beginDemo:()=>begins++,state:()=>({active,demo:true,position,heading:0,source:'Компас',fresh:true,hole,phase,simMode,localPristine,localEpoch,virtualMotion}),placeLocalTee:({viewer,hit,offset})=>{assert.equal(simMode,'local');placements++;localPristine=false;hole=localTeeFromHit(position,hole,viewer,hit,offset);return hole},movePhysical:(az,m)=>{moves++;position=destinationPoint(position,az,m)},alignLocal:()=>aligns++,reportHeading:()=>{},loadThree:async()=>T});
+const controller=await initXR({pauseCamera:()=>{pauses++;mode='pro-starting'},resumeCamera:r=>{resumes++;endReasons.push(r.reason);mode=r.reason==='lite'?'lite':'pro-paused'},onSessionReady:()=>{readyCalls++;mode='pro-active'},beginDemo:()=>begins++,state:()=>({active,demo:true,position,heading:0,source:'Компас',fresh:true,hole,phase,simMode,localPristine,localEpoch,virtualMotion,mode}),placeLocalTee:({viewer,hit,offset})=>{assert.equal(simMode,'local');placements++;localPristine=false;hole=localTeeFromHit(position,hole,viewer,hit,offset);return hole},movePhysical:(az,m)=>{moves++;position=destinationPoint(position,az,m)},alignLocal:()=>aligns++,reportHeading:()=>{},loadThree:async()=>T});
 assert.equal(els.xrStart.disabled,false);
 await els.xrStart.onclick();let renderer=lastRenderer;
 assert.equal(begins,1);assert.equal(pauses,1);assert.ok(classes.has('floor-scanning'));assert.equal(els.floorConfirm.disabled,true);
@@ -82,10 +83,10 @@ assert.equal(els.floorConfirm.disabled,false);
 els.floorConfirm.onclick();frame([]);assert.ok(Math.abs(obj('tee').position.y+.20)<1e-8);assert.equal(aligns,1,'rescan does not reinitialize local round');
 assert.equal(obj('basketBeam').visible,true,'basket phase preserved');assert.equal(moves,0);assert.equal(hole.number,6);
 renderer.ref.dispatchEvent(new Event('reset'));frame([]);assert.equal(els.floorConfirm.disabled,true);assert.ok(classes.has('floor-scanning'));assert.equal(obj('tee').visible,false);
-els.floorCancel.onclick();await Promise.resolve();assert.equal(resumes,1);assert.ok(!classes.has('floor-scanning'));assert.equal(els.floorScanPanel.hidden,true);
+els.floorCancel.onclick();await Promise.resolve();assert.equal(resumes,1);assert.equal(endReasons.at(-1),'lite');assert.ok(!classes.has('floor-scanning'));assert.equal(els.floorScanPanel.hidden,true);
 // AR Pro button still launches from the existing round.
 await els.xrNav.onclick();assert.equal(begins,1);assert.equal(pauses,2);assert.ok(classes.has('floor-scanning'));
-await xrSession.end();assert.equal(resumes,2);
+await xrSession.end();assert.equal(resumes,2);assert.equal(endReasons.at(-1),'interrupted');
 // Fresh local demo: a confirmed point places the existing tee exactly on that world hit.
 simMode='local';localPristine=true;phase=0;localEpoch++;virtualMotion={east:0,north:0};viewerPosition={x:.4,y:1.5,z:-.2};
 await els.xrStart.onclick();renderer=lastRenderer;
@@ -103,5 +104,21 @@ assert.ok(Math.abs(tee.position.y+.18)<1e-9);
 phase=1;els.teeOnFloor.onclick();frame([]);assert.equal(placements,2);assert.equal(phase,1);assert.equal(obj('basketBeam').visible,true);
 assert.ok(Math.abs(tee.position.x-1.1)<1e-9);assert.ok(Math.abs(tee.position.z+2)<1e-9);
 els.xrShowMark.onclick();frame([]);assert.equal(obj('floorMarker').visible,false);
-await xrSession.end();assert.equal(resumes,3);
+// Visibility loss alone must not end the session or reset round/confirmed floor.
+const movesBefore=moves,positionsBefore=placements,alignBefore=aligns;
+xrSession.visibilityState='hidden';xrSession.dispatchEvent(new Event('visibilitychange'));frame([]);
+assert.equal(obj('tee').visible,false);assert.equal(resumes,2);
+viewerPosition={x:.9,y:1.5,z:-.5};xrSession.visibilityState='visible';xrSession.dispatchEvent(new Event('visibilitychange'));frame([]);
+assert.equal(obj('tee').visible,true);assert.equal(moves,movesBefore,'no virtual movement jump after XR visibility loss');
+await xrSession.end();assert.equal(resumes,3);assert.equal(endReasons.at(-1),'interrupted');
+localPristine=true;const savedHole=hole,oldPhase=phase;
+await els.resumeXR.onclick();renderer=lastRenderer;assert.equal(mode,'pro-active');assert.equal(els.floorConfirm.disabled,true);
+for(let i=0;i<8;i++)frame([hit(-.2,.9,-2.1)]);
+els.floorConfirm.onclick();frame([]);assert.equal(aligns,alignBefore,'resuming must not reinitialize local round');
+assert.equal(placements,positionsBefore);assert.deepEqual(hole,savedHole);assert.equal(phase,oldPhase);
+controller.end('interrupted');await Promise.resolve();assert.equal(endReasons.at(-1),'interrupted');
+failRequest=true;await els.resumeXR.onclick();assert.equal(endReasons.at(-1),'error');assert.equal(mode,'pro-paused');
+failRequest=false;await els.resumeXR.onclick();controller.end('stopped');await Promise.resolve();assert.equal(endReasons.at(-1),'stopped');
+assert.ok(readyCalls>=5);
+console.log('XR lifecycle integration: explicit Lite exit vs system end, same-session visibility recovery, new-session resume preserving route, request rejection, stop reason OK');
 console.log('XR integration mock: auto scan, yellow/green world marker, pending/confirmed gating, tracking loss, 4.5s marker, rescan preserving round, reference reset, exit and resume camera; local point placement, near-zero pad layers, world lock, virtual movement, manual reattach and marker toggle OK');

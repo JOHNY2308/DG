@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {encodeCheckpoint,decodeCheckpoint} from './checkpoint.js';
+const route=[{number:2,par:3,length:87,tee:[55.7,37.5],basket:[55.701,37.5]}];
+const original={active:true,route,index:0,phase:1,demo:true,position:[55.699,37.5],simMode:'park',mode:'pro-active',localPristine:false,localEpoch:5,virtualMotion:{east:2,north:-4},zoom:19,layout:'42807',simOpen:true,voice:true};
+const s=decodeCheckpoint(encodeCheckpoint(original,1000),1001);
+assert.deepEqual(s.route,route);assert.equal(s.mode,'pro');assert.equal(s.phase,1);assert.deepEqual(s.position,original.position);assert.equal(s.simMode,'park');assert.equal(s.simOpen,true);assert.deepEqual(s.virtualMotion,original.virtualMotion);
+assert.equal(decodeCheckpoint(encodeCheckpoint({...original,demo:false},1000),1001).position,null,'real GPS is reacquired, not taken from a saved point');
+assert.equal(decodeCheckpoint(encodeCheckpoint(original,1000),1000+25*60*60*1000),null);
+assert.equal(decodeCheckpoint('{broken'),null);
+assert.equal(decodeCheckpoint(encodeCheckpoint({...original,index:8},1000),1001),null);
+assert.equal(encodeCheckpoint({...original,active:false}),null);
+console.log('Checkpoint: XR preference, route/phase, demo position, virtual movement, expiry, corrupt data and live GPS isolation OK');

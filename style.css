@@ -89,3 +89,20 @@ body.floor-scanning #nav:has(dialog[open]) #floorScanPanel{visibility:hidden}
 #xrTools #teeOnFloor{min-height:38px;border:1px solid #caff5890;border-radius:14px;color:#caff58;background:#14232de8;padding:7px 12px;font-size:12px;box-shadow:0 4px 14px #0006}
 #teeOnFloor[hidden]{display:none!important}
 #xrShowMark[aria-pressed=true]{background:#e2ff9a;color:#142127}
+
+/* 2.7 — explicit XR recovery, never a silent 2D downgrade. */
+#xrResumePanel[hidden],#cameraRetryInline[hidden]{display:none!important}
+#xrResumePanel{position:absolute;inset:max(62px,calc(env(safe-area-inset-top) + 60px)) 12px auto;pointer-events:none;z-index:5;display:flex;justify-content:center}
+#xrResumeCard{pointer-events:auto;width:min(100%,420px);border:1px solid #ffffff30;background:#172832f5;border-radius:22px;padding:17px;display:grid;gap:9px;text-align:center;box-shadow:0 12px 40px #0007}
+.resumeIcon{display:grid;place-items:center;justify-self:center;width:34px;height:34px;border-radius:12px;background:#caff5820;color:#caff58;font-weight:800;font-size:19px}
+#xrResumeCard h2{font-size:20px;margin:0}
+#resumeSummary{color:#caff58;font-size:13px;font-weight:700}
+#resumeDetail{color:#c7d4da;font-size:12px;line-height:1.4}
+#resumeXR,#resumeLite{width:100%;min-height:44px;border-radius:14px;padding:10px 12px}
+#resumeLite{background:#ffffff0b;border:1px solid #ffffff30;color:#e3edf2;font-size:13px}
+body.pro-paused #scale,body.pro-paused #notice,body.pro-paused #edgeHint,body.pro-paused #xrNav{visibility:hidden!important}
+body.pro-paused #camera,body.pro-paused #ar{visibility:hidden!important}
+#nav:has(dialog[open]) #xrResumePanel{visibility:hidden}
+#cameraRetryInline{pointer-events:auto;position:absolute;left:50%;transform:translateX(-50%);top:max(154px,calc(env(safe-area-inset-top) + 154px));background:#14232de8;color:#fff;border:1px solid #caff5890;border-radius:14px;font-size:13px;padding:10px 15px;z-index:3}
+#keepAwake{width:auto}#wakeStatus{font-size:11px}
+@media(max-height:650px){#xrResumeCard{padding:10px;gap:5px}#xrResumeCard h2{font-size:17px}.resumeIcon{display:none}#resumeXR,#resumeLite{min-height:37px;padding:7px}#resumeDetail{font-size:11px}}

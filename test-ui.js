@@ -20,16 +20,17 @@ class El {
 }
 const els=Object.fromEntries(ids.map(id=>[id,new El(id)]));
 const moves=[-90,0,180,90].map(m=>{const el=new El;el.dataset.move=m;return el});
-const winHandlers={};
-globalThis.document={getElementById:id=>{assert.ok(els[id],'Missing DOM id '+id);return els[id]},createElement:()=>new El,querySelectorAll:s=>s==='[data-move]'?moves:[],addEventListener(){},body:new El};
+const winHandlers={},docHandlers={};
+globalThis.document={getElementById:id=>{assert.ok(els[id],'Missing DOM id '+id);return els[id]},createElement:()=>new El,querySelectorAll:s=>s==='[data-move]'?moves:[],hidden:false,addEventListener:(k,fn)=>(docHandlers[k]??=[]).push(fn),body:new El};
 globalThis.window={addEventListener:(k,fn)=>winHandlers[k]=fn,removeEventListener:k=>delete winHandlers[k]};
 let time=1000;Object.defineProperty(globalThis,'performance',{value:{now:()=>time}});
 globalThis.devicePixelRatio=1;globalThis.Image=El;globalThis.Option=class{constructor(text,value){this.text=text;this.value=value}};
+const tabStorage=new Map;globalThis.sessionStorage={getItem:k=>tabStorage.get(k)??null,setItem:(k,v)=>tabStorage.set(k,v),removeItem:k=>tabStorage.delete(k)};
 const storage=new Map;globalThis.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
 globalThis.fetch=async url=>({ok:!url.includes('40885'),json:async()=>JSON.parse(readFileSync(url.includes('version.json')?'version.json':'courses/42807.json','utf8'))});
 let raf;globalThis.requestAnimationFrame=fn=>raf=fn;
-let gps,stopped=0,opened=0;
-Object.defineProperty(globalThis,'navigator',{value:{mediaDevices:{getUserMedia:async()=>{opened++;return{getTracks:()=>[{stop(){stopped++}}]}}},geolocation:{watchPosition:f=>{gps=f;return 1},clearWatch(){}},vibrate(){},xr:{isSessionSupported:async()=>false}}});
+let gps,stopped=0,opened=0,wakes=0,releases=0;
+Object.defineProperty(globalThis,'navigator',{value:{mediaDevices:{getUserMedia:async()=>{opened++;return{getTracks:()=>[{stop(){stopped++}}]}}},geolocation:{watchPosition:f=>{gps=f;return 1},clearWatch(){}},vibrate(){},wakeLock:{request:async()=>{wakes++;return{released:false,async release(){if(!this.released){this.released=true;releases++}},addEventListener(){}}}},xr:{isSessionSupported:async()=>false}}});
 globalThis.confirm=()=>false;globalThis.alert=()=>{};
 els.layout.value='42807';els.start.value='0';
 const settle=()=>new Promise(r=>setImmediate(r));
@@ -37,11 +38,11 @@ const click=id=>els[id].onclick();
 const text=(id)=>els[id].textContent;
 const pressed=id=>els[id].attributes['aria-pressed'];
 const tick=()=>{time+=300;raf()};
-await import('./app.js');await settle();await settle();
+const app=await import('./app.js');await settle();await settle();
 assert.equal(els.start.children.length,18);
 assert.match(text('dataStatus'),/18 лунок · 1861 м · PAR 58/);
 await click('demo');await settle();tick();
-assert.equal(opened,1);assert.equal(text('holeLabel'),'ТИ 1');assert.equal(text('teeDist'),'8 м');assert.equal(text('basketDist'),'95 м');
+assert.equal(opened,1);assert.ok(wakes>0);assert.equal(text('holeLabel'),'ТИ 1');assert.equal(text('teeDist'),'8 м');assert.equal(text('basketDist'),'95 м');
 assert.equal(pressed('teeTarget'),'true');assert.equal(pressed('basketTarget'),'false');
 click('basketTarget');assert.equal(pressed('basketTarget'),'true');assert.match(text('next'),/Следующая ти/);
 click('teeTarget');assert.equal(pressed('teeTarget'),'true');click('next');assert.equal(pressed('basketTarget'),'true');click('next');assert.equal(text('holeLabel'),'ТИ 2');assert.equal(pressed('teeTarget'),'true');
@@ -54,4 +55,30 @@ tick();assert.ok(els.miniTiles.children.length);assert.ok(els.miniTiles.children
 click('mapButton');assert.equal(els.mapDialog.open,true);assert.ok(els.tiles.children.length);const tileURL=els.tiles.children[0].src;click('zoomIn');assert.notEqual(els.tiles.children[0].src,tileURL);click('zoomOut');click('centerMap');click('mapClose');assert.equal(els.mapDialog.open,false);
 click('settings');assert.equal(els.panel.open,true);click('close');click('back');assert.equal(els.nav.hidden,true);assert.ok(stopped>0);
 els.start.value='6';click('go');await settle();assert.equal(text('holeLabel'),'ТИ 7');assert.equal(text('progress'),'1/18');assert.equal(text('teeDist'),'— м');gps({coords:{latitude:55.71,longitude:37.54,accuracy:4}});tick();assert.match(text('teeDist'),/^\d+ м$/);click('basketTarget');assert.equal(JSON.parse(storage.get('dg15-round')).phase,1);click('back');click('resume');await settle();assert.equal(text('holeLabel'),'ТИ 7');assert.equal(pressed('basketTarget'),'true');click('back');
+// Real app callbacks: an interrupted Pro session must never start Lite on unlock.
+click('demo');await settle();click('nextHole');click('basketTarget');const oldHole=text('holeLabel'),oldDistance=text('basketDist');
+app.pauseForXR();app.markXRReady();const beforeUnlock=opened;
+document.hidden=true;for(const fn of docHandlers.visibilitychange)fn();
+app.handleXREnd({reason:'interrupted'});assert.equal(els.xrResumePanel.hidden,false);assert.equal(els.cameraRetryInline.hidden,true);
+document.hidden=false;for(const fn of docHandlers.visibilitychange)fn();await settle();tick();
+assert.equal(opened,beforeUnlock,'must not open Lite camera on involuntary end');assert.equal(text('holeLabel'),oldHole);assert.equal(text('basketDist'),oldDistance);assert.equal(pressed('basketTarget'),'true');
+assert.match(text('resumeSummary'),/ТИ 2 · цель: корзина/);
+let saved=JSON.parse(tabStorage.get('dg-active-round-v1'));assert.equal(saved.mode,'pro');assert.equal(saved.index,1);assert.equal(saved.phase,1);
+app.pauseForXR();app.markXRReady();assert.equal(els.xrResumePanel.hidden,true);assert.equal(opened,beforeUnlock);
+app.handleXREnd({reason:'error',message:'NotAllowedError'});assert.equal(els.xrResumePanel.hidden,false);assert.match(text('resumeDetail'),/NotAllowedError/);
+click('resumeLite');await settle();tick();assert.equal(opened,beforeUnlock+1);assert.equal(els.xrResumePanel.hidden,true);assert.equal(text('holeLabel'),oldHole);
+// Lite camera is stopped while hidden and reopened upon visibility.
+document.hidden=true;for(const fn of docHandlers.visibilitychange)fn();assert.equal(els.camera.srcObject,null);assert.ok(releases>0);const beforeLite=opened;
+document.hidden=false;for(const fn of docHandlers.visibilitychange)fn();await settle();tick();assert.equal(opened,beforeLite+1);assert.equal(els.cameraRetryInline.hidden,true);
+// A camera request resolving after AR Pro takes over must release its stale track.
+const getMedia=navigator.mediaDevices.getUserMedia;let resolveLate,lateStopped=0;
+navigator.mediaDevices.getUserMedia=()=>new Promise(r=>resolveLate=r);
+click('retry');app.pauseForXR();resolveLate({getTracks:()=>[{kind:'video',readyState:'live',stop(){lateStopped++}}]});await settle();assert.ok(lateStopped>0);assert.equal(els.camera.srcObject,null);
+navigator.mediaDevices.getUserMedia=getMedia;
+// Recreate the document's app module with the checkpoint saved before pagehide.
+app.pauseForXR();app.markXRReady();winHandlers.pagehide();assert.equal(JSON.parse(tabStorage.get('dg-active-round-v1')).mode,'pro');
+const beforeReload=opened;await import('./app.js?reload=1');await settle();await settle();tick();
+assert.equal(els.xrResumePanel.hidden,false);assert.equal(text('holeLabel'),oldHole);assert.equal(pressed('basketTarget'),'true');assert.equal(text('basketDist'),oldDistance);assert.equal(opened,beforeReload);
+click('back');assert.equal(tabStorage.get('dg-active-round-v1'),undefined);
+console.log('Lifecycle UI: lock/end/unlock stays Pro paused; explicit resumption or Lite, camera restart, pagehide and tab reload preserve hole, target and position; finishing clears checkpoint OK');
 console.log('UI smoke: camera API mock, all 18 holes, custom start, direct targets, swipe, movement, local/park demo, both OSM tile layers, zoom, settings, save/resume OK');

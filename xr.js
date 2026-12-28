@@ -1,17 +1,33 @@
-import {updateGround,updateHeading,groundConfidence} from './terrain.js?v=260';
-import {distance,bearing} from './core.js?v=260';
-import {worldVector,geoVector} from './spatial.js?v=260';
-import {FloorScanner,isFloorCandidate} from './floor-scan.js?v=260';
-import {makeTeeAnchor,anchoredPosition} from './placement.js?v=260';
-export async function initXR({pauseCamera,resumeCamera,beginDemo,state,movePhysical,alignLocal,reportHeading,placeLocalTee=()=>null,loadThree=()=>import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js')}){
- const $=id=>document.getElementById(id), start=$('xrStart'), nav=$('xrNav'), status=$('xrStatus'), tools=$('xrTools'), hint=$('xrHint'), diag=$('xrDiag');
+import {updateGround,updateHeading,groundConfidence} from './terrain.js?v=270';
+import {distance,bearing} from './core.js?v=270';
+import {worldVector,geoVector} from './spatial.js?v=270';
+import {FloorScanner,isFloorCandidate} from './floor-scan.js?v=270';
+import {makeTeeAnchor,anchoredPosition} from './placement.js?v=270';
+export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},beginDemo,state,movePhysical,alignLocal,reportHeading,placeLocalTee=()=>null,loadThree=()=>import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js')}){
+ const $=id=>document.getElementById(id), start=$('xrStart'), nav=$('xrNav'), status=$('xrStatus'), resumeButton=$('resumeXR'), tools=$('xrTools'), hint=$('xrHint'), diag=$('xrDiag');
  let T,supported=false;try{supported=!!navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar');if(supported)T=await loadThree()}catch(e){status.textContent=e.message}
- start.disabled=!T;nav.hidden=!T;if(!T){status.textContent='AR Pro недоступен · используйте AR Lite';return}status.textContent='AR Pro доступен · навигация с распознаванием пола';
- let running=false;
- async function launch(fromSetup){if(running)return;running=true;let session,renderer,source,scene,cleaned=false;const cleanup=()=>{if(cleaned)return;cleaned=true;running=false;try{source?.cancel()}catch{}renderer?.setAnimationLoop(null);scene?.traverse(o=>{o.geometry?.dispose();if(o.material){o.material.map?.dispose();o.material.dispose()}});renderer?.dispose();renderer?.domElement.remove();document.body.classList.remove('xr-active');document.body.classList.remove('floor-scanning');$('floorScanPanel').hidden=true;$('floorConfirm').disabled=true;$('teeOnFloor').hidden=true;tools.hidden=true;nav.hidden=false;resumeCamera()};
- try{if(fromSetup)beginDemo();pauseCamera();document.body.classList.add('xr-active');tools.hidden=false;$('teeOnFloor').hidden=true;nav.hidden=true;hint.textContent='Поиск пола';document.body.classList.add('floor-scanning');$('floorScanPanel').hidden=false;$('floorConfirm').disabled=true;$('floorConfirm').textContent='Ожидаем поверхность…';$('floorScanPanel').dataset.stage='searching';$('floorStage').textContent='Ищем поверхность';$('floorInstruction').textContent='Держите телефон на высоте груди и наведите камеру на открытый пол рядом с собой.';$('floorMeasure').textContent='Ожидаем данные камеры';$('floorProgress').value=0;
- session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','dom-overlay'],domOverlay:{root:document.querySelector('main')}});session.addEventListener('end',cleanup,{once:true});document.querySelector('main').addEventListener('beforexrselect',blockSelect);function blockSelect(e){if(e.target.closest('button,dialog,canvas,a,input,select'))e.preventDefault()}session.addEventListener('end',()=>document.querySelector('main').removeEventListener('beforexrselect',blockSelect),{once:true});
- scene=new T.Scene();const camera=new T.PerspectiveCamera();renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.xr.enabled=true;renderer.setClearColor(0,0);renderer.xr.setReferenceSpaceType('local');renderer.setSize(innerWidth,innerHeight);renderer.domElement.style.cssText='position:fixed;inset:0;pointer-events:none';document.body.append(renderer.domElement);await renderer.xr.setSession(session);const ref=renderer.xr.getReferenceSpace(),viewer=await session.requestReferenceSpace('viewer');source=await session.requestHitTestSource({space:viewer});
+ start.disabled=!T;nav.hidden=!T;resumeButton.disabled=!T;if(!T){status.textContent='AR Pro недоступен · используйте AR Lite';if(state().mode==='pro-paused')$('resumeDetail').textContent='AR Pro сейчас недоступна на этом устройстве. Раунд сохранён; можно явно выбрать AR Lite.';return {end(){}}}status.textContent='AR Pro доступен · навигация с распознаванием пола';
+ let running=false,endActive=null;
+ async function launch(fromSetup){
+  if(running||(!fromSetup&&!state().active))return;
+  const resuming=!fromSetup&&state().mode==='pro-paused';running=true;
+  let session,renderer,source,scene,cleaned=false,endRequested=false,endReason='interrupted',endMessage='',roundId;
+  const cleanup=()=>{
+   if(cleaned)return;cleaned=true;running=false;endActive=null;
+   try{source?.cancel()}catch{}try{renderer?.setAnimationLoop(null)}catch{}
+   scene?.traverse(o=>{try{o.geometry?.dispose();if(o.material){o.material.map?.dispose();o.material.dispose()}}catch{}});
+   try{renderer?.dispose()}catch{}renderer?.domElement.remove();document.body.classList.remove('xr-active');document.body.classList.remove('floor-scanning');
+   $('floorScanPanel').hidden=true;$('floorConfirm').disabled=true;$('teeOnFloor').hidden=true;tools.hidden=true;nav.hidden=false;resumeButton.disabled=false;
+   resumeCamera({reason:endReason,message:endMessage,roundId});
+  };
+  const requestEnd=(reason='interrupted')=>{
+   if(cleaned)return;if(endRequested){if(reason==='stopped')endReason='stopped';return}endRequested=true;endReason=reason;
+   if(session)session.end().then(cleanup,cleanup);
+  };
+  endActive=requestEnd;resumeButton.disabled=true;
+ try{if(fromSetup)beginDemo();roundId=state().roundId;pauseCamera();document.body.classList.add('xr-active');tools.hidden=false;$('teeOnFloor').hidden=true;nav.hidden=true;hint.textContent='Поиск пола';document.body.classList.add('floor-scanning');$('floorScanPanel').hidden=false;$('floorConfirm').disabled=true;$('floorConfirm').textContent='Ожидаем поверхность…';$('floorScanPanel').dataset.stage='searching';$('floorStage').textContent='Ищем поверхность';$('floorInstruction').textContent='Держите телефон на высоте груди и наведите камеру на открытый пол рядом с собой.';$('floorMeasure').textContent='Ожидаем данные камеры';$('floorProgress').value=0;
+ session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','dom-overlay'],domOverlay:{root:document.querySelector('main')}});session.addEventListener('end',()=>queueMicrotask(cleanup),{once:true});if(endRequested||!state().active){if(!state().active)endReason='stopped';await session.end().catch(()=>{});cleanup();return}document.querySelector('main').addEventListener('beforexrselect',blockSelect);function blockSelect(e){if(e.target.closest('button,dialog,canvas,a,input,select'))e.preventDefault()}session.addEventListener('end',()=>document.querySelector('main').removeEventListener('beforexrselect',blockSelect),{once:true});
+ scene=new T.Scene();const camera=new T.PerspectiveCamera();renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.xr.enabled=true;renderer.setClearColor(0,0);renderer.xr.setReferenceSpaceType('local');renderer.setSize(innerWidth,innerHeight);renderer.domElement.style.cssText='position:fixed;inset:0;pointer-events:none';document.body.append(renderer.domElement);await renderer.xr.setSession(session);if(cleaned||endRequested)return;const ref=renderer.xr.getReferenceSpace(),viewer=await session.requestReferenceSpace('viewer');if(cleaned||endRequested)return;source=await session.requestHitTestSource({space:viewer});if(cleaned||endRequested){try{source?.cancel()}catch{}return}
  // Marker in the XR world, not a 2D screen overlay. The center is the measured point.
  const reticle=new T.Group();reticle.name='floorMarker';reticle.visible=false;
  const markerMaterial=new T.MeshBasicMaterial({color:0xffcf66,side:T.DoubleSide,depthTest:false,depthWrite:false});
@@ -85,8 +101,8 @@ export async function initXR({pauseCamera,resumeCamera,beginDemo,state,movePhysi
   floor=confirmedFloor=point.y;groundPoint=[point.x,point.z];groundSamples=[];const st=state();
   if(offset===null)offset=(lastGoodYaw??lastViewer.yaw)-(st.heading??0);
   previous=[lastViewer.p.x,lastViewer.p.z];reportHeading?.((lastViewer.yaw-offset+720)%360);
-  const autoPlace=!initialized&&st.demo&&st.simMode==='local'&&st.localPristine;
-  if(!initialized){initialized=true;alignLocal()}
+  const autoPlace=!resuming&&!initialized&&st.demo&&st.simMode==='local'&&st.localPristine;
+  if(!initialized){initialized=true;if(!resuming)alignLocal()}
   markerUntil=performance.now()+4500;confirmedAt=performance.now();
   drawMarker(scanner.snapshot(),performance.now());scanPanel.hidden=true;confirmBtn.disabled=true;document.body.classList.remove('floor-scanning');
   setText(hint,'✓ Пол подтверждён');
@@ -96,15 +112,22 @@ export async function initXR({pauseCamera,resumeCamera,beginDemo,state,movePhysi
  $('xrAlign').onclick=()=>{manualAlign=true;$('panel').close()};
  $('xrReset').onclick=startScan;$('xrResetSettings').onclick=()=>{$('panel').close();startScan()};
  $('floorRetry').onclick=startScan;confirmBtn.onclick=acceptFloor;
- const exit=()=>{if($('panel').open)$('panel').close();session.end().catch(()=>{})};
+ const exit=()=>{if($('panel').open)$('panel').close();requestEnd('lite')};
  $('xrExit').onclick=exit;$('floorCancel').onclick=exit;
  // Reference-space reset can move every XR point; require a fresh measured point
  // instead of trusting an old absolute height. Do not reset the round.
  ref.addEventListener?.('reset',()=>{offset=null;lastGoodYaw=null;localAnchor=null;startScan()});
  startScan();
+ session.addEventListener('visibilitychange',()=>{
+  // The same XR session can be hidden temporarily without ending. Do not start Lite.
+  previous=null;lastViewer=null;lastFrame=0;
+  if(session.visibilityState!=='visible'){reticle.visible=false;hideNavigation();if(floor===null){scanner.loseTracking();setScanUI(scanner.snapshot(),null,true)}else setText(hint,'AR Pro приостановлена · ожидаем возвращения')}
+  else if(floor!==null)setText(hint,'✓ AR Pro восстановлена');
+ });
+ onSessionReady(roundId);
  renderer.setAnimationLoop((time,frame)=>{
   if(!frame)return;frames++;const dt=lastFrame?Math.min(.1,(time-lastFrame)/1000):0;lastFrame=time;
-  const st=state();if(!st.active){session.end().catch(()=>{});return}
+  const st=state();if(!st.active){requestEnd('stopped');return}if(session.visibilityState==='hidden'){previous=null;lastViewer=null;hideNavigation();reticle.visible=false;return}
   const pose=frame.getViewerPose(ref);
   if(!pose){lastViewer=null;previous=null;reticle.visible=false;hideNavigation();syncPlacementUI(st);if(floor===null){scanner.loseTracking();setScanUI(scanner.snapshot(),null,true)}else setText(hint,'Трекинг потерян · двигайте телефоном');renderer.render(scene,camera);return}
   const p=pose.transform.position,q=pose.transform.orientation,dir=new T.Vector3(0,0,-1).applyQuaternion(new T.Quaternion(q.x,q.y,q.z,q.w));
@@ -152,6 +175,7 @@ export async function initXR({pauseCamera,resumeCamera,beginDemo,state,movePhysi
   }
   renderer.render(scene,camera)
  });
- }catch(e){try{await session?.end()}catch{}cleanup();status.textContent='AR Pro: '+e.message;hint.textContent=e.message;alert('AR Pro: '+e.message)} }
- start.onclick=()=>launch(true);nav.onclick=()=>launch(false);
+ }catch(e){if(cleaned)return;if(!endRequested){endReason='error';endMessage=e.message||String(e)}try{await session?.end()}catch{}cleanup();status.textContent='AR Pro: '+endMessage;hint.textContent=endMessage} }
+ start.onclick=()=>launch(true);nav.onclick=()=>launch(false);resumeButton.onclick=()=>launch(false);
+ return {end:(reason='interrupted')=>endActive?.(reason)};
 }
