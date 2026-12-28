@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="42" fill="#142127"/><ellipse cx="96" cy="96" rx="66" ry="34" transform="rotate(-25 96 96)" fill="#cefa59"/><ellipse cx="96" cy="90" rx="42" ry="17" transform="rotate(-25 96 90)" fill="#142127"/></svg>
+# DiscGolf AR 1.8.1
+Загрузите содержимое архива с сохранением папок в корень репозитория DG. index.html должен начинаться с <!doctype html>. scripts/sync.mjs не является страницей сайта.
+
+Обновление: Service Worker не кеширует HTML, JS, CSS; запросы обходят HTTP-кеш. Кешируются только координаты. Полный офлайн-запуск временно отключён. version.json проверяется при запуске и возвращении на вкладку. Для первой миграции со старого SW может понадобиться однократное удаление данных сайта.
+
+AR Pro — отдельное локальное демо WebXR Hit Test, Three.js CDN, HTTPS и совместимый Android/Chrome/ARCore. AR Lite — GPS, Metrix 42807, OSM, симулятор. 40885 не загружен. Физическое тестирование WebXR не проводилось.
+
+Для синхронизации настройте секрет METRIX_URL_TEMPLATE с {id}. Не публикуйте ключ.
