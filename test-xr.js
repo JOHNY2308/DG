@@ -35,21 +35,21 @@ class Renderer{
  setClearColor(){}setSize(){}setAnimationLoop(fn){this.loop=fn}render(scene){this.scene=scene}dispose(){}
 }
 const T={Group:Obj,Scene:Obj,PerspectiveCamera:Obj,Mesh:Obj,LineSegments:Obj,WebGLRenderer:Renderer,MeshBasicMaterial:Mat,LineBasicMaterial:Mat,PlaneGeometry:Geometry,EdgesGeometry:Geometry,RingGeometry:Geometry,CircleGeometry:Geometry,SphereGeometry:Geometry,CylinderGeometry:Geometry,ShapeGeometry:Geometry,Shape,CanvasTexture:class{dispose(){}},Vector3:Vec,Quaternion:class{},DoubleSide:2,AdditiveBlending:2};
-let xrSession,failRequest=false;
-class Session extends EventTarget{visibilityState='visible';async requestReferenceSpace(){return{}}async requestHitTestSource(){return{cancel(){}}}async end(){this.dispatchEvent(new Event('end'))}}
+let xrSession,failRequest=false,withBrowserFloor=true,browserFloorY=0;
+class Session extends EventTarget{visibilityState='visible';async requestReferenceSpace(type){if(type==='local-floor'&&!withBrowserFloor)throw Error('Unsupported');return{type}}async requestHitTestSource(){return{cancel(){}}}async end(){this.dispatchEvent(new Event('end'))}}
 let vibrations=0;
 Object.defineProperty(globalThis,'navigator',{value:{xr:{isSessionSupported:async()=>true,requestSession:async()=>{if(failRequest)throw Error('Mock camera unavailable');xrSession=new Session;return xrSession}},vibrate(){vibrations++}}});
 globalThis.alert=(e)=>{throw Error(e)};
-let mode='lite',endReasons=[],readyCalls=0;
+let mode='lite',endReasons=[],readyCalls=0,fastFloor=false,floorMemory=null,memoryWrites=0;
 let active=true,phase=1,aligns=0,pauses=0,resumes=0,begins=0,moves=0,placements=0,simMode='park',localPristine=false,localEpoch=1,virtualMotion={east:0,north:0};
 let position=[55.71,37.54],hole={number:6,par:3,length:87,tee:[55.71005,37.54],basket:[55.71084,37.54]};
-const controller=await initXR({pauseCamera:()=>{pauses++;mode='pro-starting'},resumeCamera:r=>{resumes++;endReasons.push(r.reason);mode=r.reason==='lite'?'lite':'pro-paused'},onSessionReady:()=>{readyCalls++;mode='pro-active'},beginDemo:()=>begins++,state:()=>({active,demo:true,position,heading:0,source:'Компас',fresh:true,hole,phase,simMode,localPristine,localEpoch,virtualMotion,mode}),placeLocalTee:({viewer,hit,offset})=>{assert.equal(simMode,'local');placements++;localPristine=false;hole=localTeeFromHit(position,hole,viewer,hit,offset);return hole},movePhysical:(az,m)=>{moves++;position=destinationPoint(position,az,m)},alignLocal:()=>aligns++,reportHeading:()=>{},loadThree:async()=>T});
+const controller=await initXR({pauseCamera:()=>{pauses++;mode='pro-starting'},resumeCamera:r=>{resumes++;endReasons.push(r.reason);mode=r.reason==='lite'?'lite':'pro-paused'},onSessionReady:()=>{readyCalls++;mode='pro-active'},rememberFloor:m=>{floorMemory=m;memoryWrites++},beginDemo:()=>begins++,state:()=>({active,demo:true,position,heading:0,source:'Компас',fresh:true,hole,phase,simMode,localPristine,localEpoch,virtualMotion,mode,fastFloor,floorMemory}),placeLocalTee:({viewer,hit,offset})=>{assert.equal(simMode,'local');placements++;localPristine=false;hole=localTeeFromHit(position,hole,viewer,hit,offset);return hole},movePhysical:(az,m)=>{moves++;position=destinationPoint(position,az,m)},alignLocal:()=>aligns++,reportHeading:()=>{},loadThree:async()=>T});
 assert.equal(els.xrStart.disabled,false);
 await els.xrStart.onclick();let renderer=lastRenderer;
 assert.equal(begins,1);assert.equal(pauses,1);assert.ok(classes.has('floor-scanning'));assert.equal(els.floorConfirm.disabled,true);
 const hit=(y=0,x=0,z=-1.5,n=1)=>({getPose:()=>({transform:{matrix:[1,0,0,0,0,n,0,0,0,0,1,0,x,y,z,1]}})});
 let viewerPosition={x:0,y:1.35,z:0};
-const frame=(results=[],tracking=true)=>{clock+=100;renderer.loop(clock,{getViewerPose:()=>tracking?{transform:{position:viewerPosition,orientation:{x:0,y:0,z:0,w:1}}}:null,getHitTestResults:()=>results})};
+const frame=(results=[],tracking=true)=>{clock+=100;renderer.loop(clock,{getViewerPose:ref=>tracking?{transform:{position:ref?.type==='local-floor'?{...viewerPosition,y:viewerPosition.y-browserFloorY}:viewerPosition,orientation:{x:0,y:0,z:0,w:1}}}:null,getHitTestResults:()=>results})};
 const obj=name=>renderer.scene.children.find(x=>x.name===name);
 frame([]);
 assert.equal(obj('floorMarker').visible,false);assert.equal(obj('tee').visible,false);assert.equal(obj('basketBeam').visible,false);
@@ -120,5 +120,29 @@ controller.end('interrupted');await Promise.resolve();assert.equal(endReasons.at
 failRequest=true;await els.resumeXR.onclick();assert.equal(endReasons.at(-1),'error');assert.equal(mode,'pro-paused');
 failRequest=false;await els.resumeXR.onclick();controller.end('stopped');await Promise.resolve();assert.equal(endReasons.at(-1),'stopped');
 assert.ok(readyCalls>=5);
+// Calibrated AR Pro fast resume: different XR origin and camera height.
+assert.ok(floorMemory&&memoryWrites>0);
+fastFloor=true;mode='pro-paused';viewerPosition={x:3,y:4,z:-2};browserFloorY=2.2;
+const savedMemory={...floorMemory},placeBefore=placements,alignBeforeFast=aligns,writeBefore=memoryWrites;
+await els.resumeXR.onclick();renderer=lastRenderer;
+frame([]);assert.equal(els.floorScanPanel.hidden,true,'fast resume must not wait for scan');assert.equal(obj('tee').visible,true);assert.equal(els.xrHint.dataset.floor,'restored');
+const predicted=browserFloorY+savedMemory.browserOffset;
+assert.ok(Math.abs(obj('tee').position.y-predicted)<1e-8);
+assert.equal(obj('floorMarker').visible,false);assert.equal(els.teeOnFloor.hidden,true);
+// A distant-in-height hit (e.g. furniture) cannot silently move the pad.
+for(let i=0;i<8;i++)frame([hit(predicted+.45,3,-3.5)]);
+assert.ok(Math.abs(obj('tee').position.y-predicted)<1e-8);assert.equal(els.xrHint.dataset.floor,'restored');
+frame([]);for(let i=0;i<8;i++)frame([hit(predicted+.08,3,-3.5)]);
+assert.equal(els.xrHint.dataset.floor,'auto');assert.ok(Math.abs(obj('tee').position.y-(predicted+.08))<1e-8);assert.equal(obj('floorMarker').visible,true);assert.equal(obj('floorMarker').children[1].material.color.hex,0x50e5ff);
+assert.equal(memoryWrites,writeBefore,'auto refinement must not overwrite manually confirmed memory');assert.equal(placements,placeBefore);assert.equal(aligns,alignBeforeFast);
+await xrSession.end();mode='pro-paused';withBrowserFloor=false;viewerPosition={x:0,y:0,z:0};
+await els.resumeXR.onclick();renderer=lastRenderer;frame([]);
+assert.equal(els.floorScanPanel.hidden,true);assert.ok(Math.abs(obj('tee').position.y+savedMemory.cameraHeight)<1e-8,'fallback uses relative height, not old y');
+// Manual rescan is still available and required if fast restoration is disabled.
+els.xrReset.onclick();frame([]);assert.equal(els.floorScanPanel.hidden,false);assert.equal(obj('tee').visible,false);
+await xrSession.end();mode='pro-paused';fastFloor=false;
+await els.resumeXR.onclick();renderer=lastRenderer;frame([]);assert.equal(els.floorScanPanel.hidden,false);assert.equal(obj('tee').visible,false);
+await xrSession.end();
+console.log('Fast floor XR resume: browser floor correction, changed origin, no scan gate, reject mismatched height, background refine, fallback, exact scan toggle OK');
 console.log('XR lifecycle integration: explicit Lite exit vs system end, same-session visibility recovery, new-session resume preserving route, request rejection, stop reason OK');
 console.log('XR integration mock: auto scan, yellow/green world marker, pending/confirmed gating, tracking loss, 4.5s marker, rescan preserving round, reference reset, exit and resume camera; local point placement, near-zero pad layers, world lock, virtual movement, manual reattach and marker toggle OK');

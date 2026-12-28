@@ -57,13 +57,13 @@ click('settings');assert.equal(els.panel.open,true);click('close');click('back')
 els.start.value='6';click('go');await settle();assert.equal(text('holeLabel'),'ТИ 7');assert.equal(text('progress'),'1/18');assert.equal(text('teeDist'),'— м');gps({coords:{latitude:55.71,longitude:37.54,accuracy:4}});tick();assert.match(text('teeDist'),/^\d+ м$/);click('basketTarget');assert.equal(JSON.parse(storage.get('dg15-round')).phase,1);click('back');click('resume');await settle();assert.equal(text('holeLabel'),'ТИ 7');assert.equal(pressed('basketTarget'),'true');click('back');
 // Real app callbacks: an interrupted Pro session must never start Lite on unlock.
 click('demo');await settle();click('nextHole');click('basketTarget');const oldHole=text('holeLabel'),oldDistance=text('basketDist');
-app.pauseForXR();app.markXRReady();const beforeUnlock=opened;
+app.pauseForXR();app.markXRReady();app.rememberFloor({schema:1,at:Date.now(),cameraHeight:1.38,browserOffset:.12});const beforeUnlock=opened;
 document.hidden=true;for(const fn of docHandlers.visibilitychange)fn();
 app.handleXREnd({reason:'interrupted'});assert.equal(els.xrResumePanel.hidden,false);assert.equal(els.cameraRetryInline.hidden,true);
 document.hidden=false;for(const fn of docHandlers.visibilitychange)fn();await settle();tick();
 assert.equal(opened,beforeUnlock,'must not open Lite camera on involuntary end');assert.equal(text('holeLabel'),oldHole);assert.equal(text('basketDist'),oldDistance);assert.equal(pressed('basketTarget'),'true');
-assert.match(text('resumeSummary'),/ТИ 2 · цель: корзина/);
-let saved=JSON.parse(tabStorage.get('dg-active-round-v1'));assert.equal(saved.mode,'pro');assert.equal(saved.index,1);assert.equal(saved.phase,1);
+assert.match(text('resumeSummary'),/ТИ 2 · цель: корзина/);assert.match(text('resumeDetail'),/Высота пола сохранена/);
+let saved=JSON.parse(tabStorage.get('dg-active-round-v1'));assert.equal(saved.mode,'pro');assert.equal(saved.index,1);assert.equal(saved.phase,1);assert.equal(saved.floorMemory.cameraHeight,1.38);
 app.pauseForXR();app.markXRReady();assert.equal(els.xrResumePanel.hidden,true);assert.equal(opened,beforeUnlock);
 app.handleXREnd({reason:'error',message:'NotAllowedError'});assert.equal(els.xrResumePanel.hidden,false);assert.match(text('resumeDetail'),/NotAllowedError/);
 click('resumeLite');await settle();tick();assert.equal(opened,beforeUnlock+1);assert.equal(els.xrResumePanel.hidden,true);assert.equal(text('holeLabel'),oldHole);
@@ -78,7 +78,7 @@ navigator.mediaDevices.getUserMedia=getMedia;
 // Recreate the document's app module with the checkpoint saved before pagehide.
 app.pauseForXR();app.markXRReady();winHandlers.pagehide();assert.equal(JSON.parse(tabStorage.get('dg-active-round-v1')).mode,'pro');
 const beforeReload=opened;await import('./app.js?reload=1');await settle();await settle();tick();
-assert.equal(els.xrResumePanel.hidden,false);assert.equal(text('holeLabel'),oldHole);assert.equal(pressed('basketTarget'),'true');assert.equal(text('basketDist'),oldDistance);assert.equal(opened,beforeReload);
+assert.equal(els.xrResumePanel.hidden,false);assert.equal(text('holeLabel'),oldHole);assert.equal(pressed('basketTarget'),'true');assert.equal(text('basketDist'),oldDistance);assert.equal(opened,beforeReload);assert.equal(JSON.parse(tabStorage.get('dg-active-round-v1')).floorMemory.cameraHeight,1.38);
 click('back');assert.equal(tabStorage.get('dg-active-round-v1'),undefined);
 console.log('Lifecycle UI: lock/end/unlock stays Pro paused; explicit resumption or Lite, camera restart, pagehide and tab reload preserve hole, target and position; finishing clears checkpoint OK');
 console.log('UI smoke: camera API mock, all 18 holes, custom start, direct targets, swipe, movement, local/park demo, both OSM tile layers, zoom, settings, save/resume OK');

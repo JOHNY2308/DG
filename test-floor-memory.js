@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {captureFloorMemory,validateFloorMemory,restoreFloorEstimate,compareFloorEstimate} from './floor-memory.js';
+const at=1000;
+const m=captureFloorMemory(1.35,0,.1,at);
+assert.equal(m.cameraHeight,1.35);assert.ok(Math.abs(m.browserOffset+.1)<1e-9);
+assert.deepEqual(restoreFloorEstimate(m,3.8,2.1,at+1),{y:2,method:'local-floor'},'new origin and different camera height');
+const fallback=restoreFloorEstimate(m,3.8,null,at+1);
+assert.ok(Math.abs(fallback.y-2.45)<1e-9);assert.equal(fallback.method,'camera-height');
+assert.equal(restoreFloorEstimate(m,3.8,8,at+1).method,'camera-height','implausible browser plane rejected');
+const onlyHeight=captureFloorMemory(1.4,0,null,at);
+assert.equal(onlyHeight.browserOffset,null);assert.equal(restoreFloorEstimate(onlyHeight,5,4,at+1).method,'camera-height');
+assert.equal(captureFloorMemory(.3,0,0,at),null);assert.equal(validateFloorMemory(m,at+25*60*60*1000),null);
+assert.equal(restoreFloorEstimate(null,0,0,at),null);assert.equal(compareFloorEstimate(2,2.18).compatible,true);assert.equal(compareFloorEstimate(2,2.45).compatible,false);
+console.log('Portable floor memory: changed XR origin, browser floor correction, camera-height fallback, invalid/expired cache, bounded refinement OK');

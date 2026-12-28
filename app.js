@@ -1,15 +1,16 @@
-import {distance,bearing,normalize,cycle} from './core.js?v=270';
-import {wrap,norm,pose,quaternionPose} from './sensors.js?v=270';
-import {destinationPoint,localTeeFromHit} from './placement.js?v=270';
-import {CHECKPOINT_KEY,encodeCheckpoint,decodeCheckpoint} from './checkpoint.js?v=270';
+import {distance,bearing,normalize,cycle} from './core.js?v=280';
+import {wrap,norm,pose,quaternionPose} from './sensors.js?v=280';
+import {destinationPoint,localTeeFromHit} from './placement.js?v=280';
+import {CHECKPOINT_KEY,encodeCheckpoint,decodeCheckpoint} from './checkpoint.js?v=280';
+import {validateFloorMemory} from './floor-memory.js?v=280';
 const $=id=>document.getElementById(id), video=$('camera'),canvas=$('ar'),c=canvas.getContext('2d');let active=false,stream,watch,absoluteSensor,heading=null,pitch=0,source='',last=0,rawRelative=null,offset=null,relativeLast=0,accuracy=null,target=90,index=0,phase=0,session=0;let raw='';let xrHeading=null;let localPristine=true,localEpoch=0,virtualMotion={east:0,north:0};let xrRunning=false,simRevision=0,mode='none',xrController=null,trackingActive=false,trackingEpoch=0;
 let realPosition=null,simPosition=null,simMode='local',demoAnchor=null,zoom=17,mapCenter=null;let holes=[],route=[],demo=true,position=null,arrived=false,mapOpen=false,loading=0;
-let lastCheckpoint=0;
+let lastCheckpoint=0,floorMemory=null;
 function saveCheckpoint(force=false){
  if(!active||!route.length||(!force&&performance.now()-lastCheckpoint<1000))return;lastCheckpoint=performance.now();
- try{const raw=encodeCheckpoint({active,route,index,phase,demo,position,simMode,mode,localPristine,localEpoch,virtualMotion,zoom,layout:$('layout').value,simOpen:!$('sim').hidden,voice:$('voice').checked});if(raw)sessionStorage.setItem(CHECKPOINT_KEY,raw)}catch{}
+ try{const raw=encodeCheckpoint({active,route,index,phase,demo,position,simMode,mode,localPristine,localEpoch,virtualMotion,floorMemory,zoom,layout:$('layout').value,simOpen:!$('sim').hidden,voice:$('voice').checked});if(raw)sessionStorage.setItem(CHECKPOINT_KEY,raw)}catch{}
 }
-function clearCheckpoint(){try{sessionStorage.removeItem(CHECKPOINT_KEY)}catch{}}
+function clearCheckpoint(){floorMemory=null;try{sessionStorage.removeItem(CHECKPOINT_KEY)}catch{}}
 const save=()=>{if(!demo)localStorage.setItem('dg15-round',JSON.stringify({layout:$('layout').value,route,index,phase}));saveCheckpoint(true);};
 let cameraEpoch=0,cameraTask=null,cameraReady=false,cameraState='idle',cameraError='';
 function cameraLive(){return !!(cameraReady&&stream&&stream.getTracks().some(t=>(!t.kind||t.kind==='video')&&t.readyState!=='ended'&&!t.muted)&&video.paused!==true)}
@@ -26,11 +27,16 @@ function stopCamera(next='paused'){
 function wantsLite(){return active&&mode==='lite'&&!document.hidden}
 export function pauseForXR(){setMode('pro-starting');xrHeading=null;stopCamera('paused');$('cameraStatus').textContent='Камера управляется AR Pro'}
 export function markXRReady(roundId){if(active&&(roundId===undefined||roundId===session)){setMode('pro-active');syncWakeLock()}}
+export function rememberFloor(memory){if(active){floorMemory=validateFloorMemory(memory);saveCheckpoint(true)}}
+function canRestoreFloor(){return !!($('fastFloor').checked&&validateFloorMemory(floorMemory))}
+function resumeFloorMessage(){return canRestoreFloor()?'Высота пола сохранена. Навигация возобновится без обязательного сканирования.':'Сначала понадобится подтвердить пол.'}
+$('fastFloor').checked=localStorage.getItem('dg-fast-floor')!=='0';
+$('fastFloor').onchange=()=>{localStorage.setItem('dg-fast-floor',$('fastFloor').checked?'1':'0');saveCheckpoint(true)};
 export function handleXREnd({reason='interrupted',message='',roundId}={}){
  if(roundId!==undefined&&roundId!==session)return;xrHeading=null;if(!active||reason==='stopped'){setMode('none');return}
  if(reason==='lite'){switchToLite();return}
  stopCamera('paused');$('panel').close();$('mapDialog').close();$('holeDialog').close();mapOpen=false;setMode('pro-paused');
- $('resumeDetail').textContent=reason==='error'?'AR Pro не запустилась. '+(message||'Попробуйте ещё раз.'):'Браузер завершил AR-сессию. Ти, цель и прогресс сохранены. После продолжения подтвердите пол заново.';
+ $('resumeDetail').textContent=reason==='error'?'AR Pro не запустилась. '+(message||'Попробуйте ещё раз.'):'Браузер завершил AR-сессию. Ти, цель и прогресс сохранены. '+resumeFloorMessage();
  syncWakeLock();
 }
 function switchToLite(){if(!active)return;setMode('lite');if(wantsLite())camera();syncWakeLock()}
@@ -102,12 +108,12 @@ function begin(isDemo,resume,spatial=false){
  const restored=resume?.kind==='active';demo=isDemo;route=resume?.route??(demo?[]:cycle(holes,+$('start').value));active=true;session++;
  mode=spatial?(restored?'pro-paused':'pro-starting'):'lite';xrRunning=mode==='pro-starting';index=resume?.index??0;phase=resume?.phase??0;arrived=false;
  position=restored&&demo?resume.position:null;simPosition=position;demoAnchor=restored&&demo?position:null;simMode=restored?resume.simMode:'local';
- localPristine=restored?resume.localPristine:true;localEpoch=restored?resume.localEpoch:localEpoch;virtualMotion=restored?resume.virtualMotion:{east:0,north:0};zoom=restored?resume.zoom:17;
+ floorMemory=restored?validateFloorMemory(resume.floorMemory):null;localPristine=restored?resume.localPristine:true;localEpoch=restored?resume.localEpoch:localEpoch;virtualMotion=restored?resume.virtualMotion:{east:0,north:0};zoom=restored?resume.zoom:17;
  $('sim').hidden=!(restored&&demo&&resume.simOpen);$('simToggle').hidden=!demo;if(demo&&!restored)makeLocal();
  $('courseTitle').textContent=demo?(simMode==='park'?'◉ Демо / Пионеры':'◉ discgolf.me / Демо'):'◉ discgolf.me / '+($('layout').value==='42807'?'Pro Tour':$('layout').value);
  if(restored)$('voice').checked=resume.voice;
  heading=null;source='';offset=null;rawRelative=null;accuracy=null;$('setup').hidden=true;$('nav').hidden=false;
- if(mode==='pro-paused')$('resumeDetail').textContent='Раунд восстановлен после перезагрузки. Продолжите AR Pro и подтвердите пол заново.';
+ if(mode==='pro-paused')$('resumeDetail').textContent='Раунд восстановлен после перезагрузки. '+resumeFloorMessage();
  updateNavigation();syncModeUI();save();startTracking();if(mode==='lite')camera();syncWakeLock();
 }
 $('simToggle').onclick=()=>{$('sim').hidden=!$('sim').hidden};$('settings').onclick=()=>openPanel('panel');$('close').onclick=()=>$('panel').close();$('retry').onclick=()=>{if(mode==='lite')camera(true);else $('cameraStatus').textContent='Камера управляется AR Pro. Для перезапуска возобновите AR Pro или выберите AR Lite.'};$('target').oninput=e=>target=+e.target.value;$('calibrate').onclick=()=>{if(!rawRelative||performance.now()-relativeLast>2000){$('sensorStatus').textContent='Нет свежих относительных данных';return}offset=-rawRelative.heading;heading=0;source='Калиброванный';$('sensorStatus').textContent='Север задан по направлению камеры'};function selectTarget(nextPhase,voice=true){if(!route[index])return;phase=nextPhase;arrived=false;localPristine=false;save();updateNavigation();if(voice)announce(phase?'К корзине':'К ти');}
@@ -155,8 +161,8 @@ function unmerc(p,z){let n=256*2**z;return [Math.atan(Math.sinh(Math.PI*(1-2*p[1
 function openPanel(id){const el=$(id);if(!el.open){if(xrRunning)el.show();else el.showModal()}}
 function openMap(){mapOpen=true;mapCenter=null;openPanel('mapDialog');drawMap()}$('mapClose').onclick=()=>$('mapDialog').close();$('mapDialog').onclose=()=>{mapOpen=false};$('zoomIn').onclick=()=>{zoom=Math.min(19,zoom+1);drawMap()};$('zoomOut').onclick=()=>{zoom=Math.max(3,zoom-1);drawMap()};$('centerMap').onclick=()=>{mapCenter=null;drawMap()};let tileKey='',drag=null;let osm=$('osm');osm.onpointerdown=e=>{if(e.target.closest('button,a'))return;drag=[e.clientX,e.clientY,merc(mapCenter??position??route[index].tee,zoom)];osm.setPointerCapture(e.pointerId)};osm.onpointermove=e=>{if(!drag)return;mapCenter=unmerc([drag[2][0]-e.clientX+drag[0],drag[2][1]-e.clientY+drag[1]],zoom);drawMap()};osm.onpointerup=osm.onpointercancel=()=>drag=null;osm.onwheel=e=>{e.preventDefault();zoom=Math.max(3,Math.min(19,zoom+(e.deltaY<0?1:-1)));drawMap()};
 function drawMap(){if(!route.length||!route[index].tee)return;let w=osm.clientWidth,h=osm.clientHeight;if(!w||!h)return;let center=merc(mapCenter??position??route[index].tee,zoom),left=center[0]-w/2,top=center[1]-h/2,tx=Math.floor(left/256),ty=Math.floor(top/256),nx=Math.ceil((left+w)/256),ny=Math.ceil((top+h)/256),key=[zoom,tx,ty,nx,ny].join(':');let tiles=$('tiles');if(key!==tileKey){tileKey=key;tiles.replaceChildren();let n=2**zoom;for(let x=tx;x<nx;x++)for(let y=ty;y<ny;y++){if(y<0||y>=n)continue;let im=new Image();im.src=`https://tile.openstreetmap.org/${zoom}/${(x%n+n)%n}/${y}.png`;im.dataset.x=x;im.dataset.y=y;im.alt='';tiles.append(im)}}for(let im of tiles.children){im.style.left=(+im.dataset.x*256-left)+'px';im.style.top=(+im.dataset.y*256-top)+'px'}let el=$('mapOverlay'),g=el.getContext('2d');el.width=w*2;el.height=h*2;g.scale(2,2);let xy=p=>{let q=merc(p,zoom);return [q[0]-left,q[1]-top]};function dot(p,col,r,label){let [x,y]=xy(p);g.fillStyle=col;g.strokeStyle='#18262d';g.lineWidth=2;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.stroke();if(label){g.fillStyle='#172015';g.font='bold 10px system-ui';g.textAlign='center';g.fillText(label,x,y+3)}}route.forEach(q=>{let a=xy(q.tee),b=xy(q.basket);g.strokeStyle='#729a27';g.lineWidth=2;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke();dot(q.tee,'#caff58',9,q.number);dot(q.basket,'#50e5ff',5)});if(position)dot(position,'#2196ff',7);const selected=route[index];dot(selected.tee,'#caff58',12,selected.number);dot(selected.basket,'#50e5ff',9,selected.number);const [x,y]=xy(phase?selected.basket:selected.tee);g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(x,y,16,0,2*Math.PI);g.stroke()}
-import('./xr.js?v=270').then(m=>m.initXR({pauseCamera:pauseForXR,resumeCamera:handleXREnd,onSessionReady:markXRReady,beginDemo:()=>begin(true,null,true),state:()=>({active,demo,position,heading,source,fresh:heading!==null&&performance.now()-last<2500,hole:route[index],phase,simMode,localPristine,localEpoch,virtualMotion,mode,roundId:session}),placeLocalTee:({viewer,hit,offset})=>{if(!active||!demo||simMode!=='local'||!position||!route[index])return null;const h=localTeeFromHit(position,route[index],viewer,hit,offset);route[index]=h;localPristine=false;arrived=false;mapCenter=null;updateNavigation();saveCheckpoint(true);return h},reportHeading:(a)=>{xrHeading=a},movePhysical:(az,m)=>{if(demo&&position){localPristine=false;position=simPosition=shift(position,az,m)}},alignLocal:()=>{if(demo&&simMode==='local'&&localPristine)makeLocal()}})).then(controller=>{xrController=controller}).catch(e=>{$('xrStatus').textContent=e.message; if(mode==='pro-paused')$('resumeDetail').textContent='AR Pro не загрузилась: '+e.message});
-const BUILD='2.7.0';
+import('./xr.js?v=280').then(m=>m.initXR({pauseCamera:pauseForXR,resumeCamera:handleXREnd,onSessionReady:markXRReady,rememberFloor,beginDemo:()=>begin(true,null,true),state:()=>({active,demo,position,heading,source,fresh:heading!==null&&performance.now()-last<2500,hole:route[index],phase,simMode,localPristine,localEpoch,virtualMotion,mode,roundId:session,floorMemory,fastFloor:$('fastFloor').checked}),placeLocalTee:({viewer,hit,offset})=>{if(!active||!demo||simMode!=='local'||!position||!route[index])return null;const h=localTeeFromHit(position,route[index],viewer,hit,offset);route[index]=h;localPristine=false;arrived=false;mapCenter=null;updateNavigation();saveCheckpoint(true);return h},reportHeading:(a)=>{xrHeading=a},movePhysical:(az,m)=>{if(demo&&position){localPristine=false;position=simPosition=shift(position,az,m)}},alignLocal:()=>{if(demo&&simMode==='local'&&localPristine)makeLocal()}})).then(controller=>{xrController=controller}).catch(e=>{$('xrStatus').textContent=e.message; if(mode==='pro-paused')$('resumeDetail').textContent='AR Pro не загрузилась: '+e.message});
+const BUILD='2.8.0';
 let refreshing=false;
 async function checkUpdate(manual=false){if(active&&!manual)return;try{const r=await fetch('./version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const v=await r.json();if(v.version!==BUILD){if(manual||confirm('Доступна версия '+v.version+'. Обновить приложение?')){const u=new URL(location.href);u.searchParams.set('v',v.version);u.searchParams.set('t',Date.now());saveCheckpoint(true);location.replace(u.href);}}else if(manual){alert('Установлена актуальная версия '+BUILD)}}catch(e){if(manual)alert('Не удалось проверить обновление: '+e.message)}}
 $('refreshApp').onclick=()=>checkUpdate(true);
