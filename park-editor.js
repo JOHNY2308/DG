@@ -1,6 +1,6 @@
-import {complete,emptyHole,newPark,readParks,savePark,deletePark,fetchMetrix,importParkJSON,normalizePark} from './park-store.js?v=360';
-import {merc,unmerc,viewport,tileURL,credit} from './map-layer.js?v=360';
-import {distance} from './core.js?v=360';
+import {complete,emptyHole,newPark,readParks,savePark,deletePark,fetchMetrix,importParkJSON,normalizePark} from './park-store.js?v=410';
+import {merc,unmerc,viewport,tileURL,credit} from './map-layer.js?v=410';
+import {distance} from './core.js?v=410';
 export function initParkEditor({getLayer,setLayer,onSaved}){
  const $=id=>document.getElementById(id);
  let draft=null,selected=0,target='tee',center=[55.70429,37.55693],zoom=17,drag=null,fix=null,gpsToken=0,dirty=false,tilesKey='',importing=false;

@@ -1,14 +1,15 @@
-import {bearing,distance,valid} from './core.js?v=360';
-import {destinationPoint} from './placement.js?v=360';
-import {wrap} from './sensors.js?v=360';
+import {projectionShift} from './ar-calibration.js?v=410';
+import {bearing,distance,valid} from './core.js?v=410';
+import {destinationPoint} from './placement.js?v=410';
+import {wrap} from './sensors.js?v=410';
 const rad=Math.PI/180,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 // Camera coordinates: right, up, forward. Orientation in ENU; projection
 // intrinsics are from the XR view, or explicitly approximate for AR Lite.
 export function rotate(v,q){const [x,y,z]=v,{x:a,y:b,z:c,w:d}=q;const tx=2*(b*z-c*y),ty=2*(c*x-a*z),tz=2*(a*y-b*x);return [x+d*tx+b*tz-c*ty,y+d*ty+c*tx-a*tz,z+d*tz+a*ty-b*tx]}
-export function xrCamera(pose,offset,floor,w,h){
+export function xrCamera(pose,offset,floor,w,h,calibration=0){
  const v=pose?.views?.[0],m=v?.projectionMatrix,t=v?.transform??pose?.transform,q=t?.orientation;if(!m||!q||!Number.isFinite(offset)||!Number.isFinite(floor)||!w||!h||!t.position)return null;
  const o=offset*rad,s=Math.sin(o),c=Math.cos(o),worldToGeo=(x,y,z)=>[x*c+z*s,y,x*s-z*c],inv={x:-q.x,y:-q.y,z:-q.z,w:q.w};
- return {w,h,fx:m[0]*w/2,fy:m[5]*h/2,cx:(1-m[8])*w/2,cy:(1+m[9])*h/2,height:t.position.y-floor,kind:'pro',
+ return {w,h,fx:m[0]*w/2,fy:m[5]*h/2,cx:(1-m[8])*w/2,cy:(1+m[9]-projectionShift(m[5],calibration))*h/2,height:t.position.y-floor,kind:'pro',
  toCamera(e,u,n){const p=rotate([e*c+n*s,u,e*s-n*c],inv);return [p[0],p[1],-p[2]]},
  toGeo(x,y,z){return worldToGeo(...rotate([x,y,-z],q))}};
 }

@@ -99,6 +99,7 @@ for(let i=0;i<20;i++)frame([hit(.5,0,-1)]);assert.ok(Math.abs(obj('basket').posi
 viewerPosition={...viewerPosition,z:viewerPosition.z-.5};frame([]);assert.ok(Math.abs(distance(oldHole.tee,position)-.5)<.001);assert.equal(trackStatus,'tracking');
 const frozen=position.slice();frame([],false);assert.equal(localNeedsAnchor,true);viewerPosition={...viewerPosition,z:viewerPosition.z-.4};frame([]);assert.deepEqual(position,frozen);assert.equal(obj('tee').visible,false);
 localNeedsAnchor=false;anchorRevision++;position=[...hole.basket];playerElevation=3;frame([hit(0,0,-1)]);assert.deepEqual(position,hole.basket);assert.equal(obj('basket').position.y,0);
+positionMode='auto';anchorRevision++;frame([]);frame([],false);viewerPosition={...viewerPosition,y:viewerPosition.y+2};frame([]);assert.equal(obj('basket').visible,false,'vertical jump after lost pose');
 demoMode=true;positionMode='auto';anchorRevision++;playerElevation=0;position=oldPosition;viewerPosition=oldViewer;hole=oldHole;moves=oldMoves;frame([]);moves=oldMoves;
 console.log('Real local XR: re-anchor, meter travel, fixed park datum and elevated basket, tracking loss freezes navigation, rebind works OK');
 for(let i=0;i<47;i++)frame([]);

@@ -253,3 +253,11 @@ body #northDialog[open]{position:fixed;inset:auto 0 max(6px,env(safe-area-inset-
 #fieldHeight{width:75px}
 #playerElevation{max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .heightLabel{display:block;color:#aabfca;font-size:10px;line-height:1.15;white-space:normal}.heightLabel:empty{display:none}
+
+#xrTools details{background:#14232de8;color:#fff;border-radius:12px;padding:7px 12px;font-size:12px}#verticalQuick{display:block;width:min(240px,65vw);margin:8px 0 2px}#fieldSmart{min-height:32px;font-size:12px}#fieldSmart[aria-pressed=true]{background:#caff58;color:#14232d}
+#fixStart,#fixAim,#aimOK{background:#cbff59;color:#13262b}
+#fixDialog select{width:100%;margin:6px 0}
+#aimOverlay:not([hidden]){position:fixed;inset:0;display:block;z-index:9999;pointer-events:auto;background:transparent}
+#aimOverlay:after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:24px;height:24px;border:2px solid white;box-shadow:0 0 0 2px #102326;border-radius:50%;background:radial-gradient(circle,#cdff59 2px,#13262b 3px,transparent 4px)}
+#aimLabel,#aimControls{position:absolute;left:4%;right:4%;padding:12px;background:#10252bf5;border-radius:18px;text-align:center}
+#aimLabel{top:12%}#aimControls{bottom:8%;display:flex;gap:8px}#aimOK{flex:1}

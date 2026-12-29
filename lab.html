@@ -1,0 +1,17 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AR Debug Lab · 4.1</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:950px;background:#0b171c;color:#edf6f5;font:15px system-ui;padding:16px}header,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between}a{color:#8ceaff}h1{font-size:23px}h2{font-size:16px;margin:0 0 8px}article,section{background:#15272f;border-radius:16px;padding:13px;margin:10px 0;min-width:0}button,select{font:bold 14px system-ui;padding:12px;border:0;border-radius:11px;color:white;background:#2c4651;max-width:100%}button{cursor:pointer}#load,#play{background:#cbff65;color:#112927}input{width:100%;accent-color:#cbff65}canvas{width:100%;height:220px;display:block}small,p{color:#b6cbd2;line-height:1.55}section{position:sticky;top:0;box-shadow:0 3px 20px #0005}#events{width:100%;margin-top:7px}output{font-variant-numeric:tabular-nums}pre{white-space:pre-wrap;overflow-wrap:anywhere}#notice{color:#ffcb85}@media(min-width:710px){main{display:grid;grid-template-columns:1fr 1fr;gap:10px}}
+</style>
+<header><h1>AR Debug Lab</h1><a href="./">К навигатору</a></header>
+<nav><input hidden type=file id=file accept=".json,application/json"><button id=load>Открыть AR JSON</button><button id=example>Пример со сбоями</button></nav>
+<p>В AR Pro нажмите «Баг», продолжите движение ещё 10 секунд и выберите «Экспорт AR JSON» в настройках. Файл разбирается на устройстве.</p>
+<div id=notice role=status></div>
+<div id=lab hidden>
+<section><nav><button id=play>▶</button><button id=back>−5 с</button><button id=fwd>+5 с</button><select id=speed><option>0.5</option><option selected>1</option><option>2</option><option>5</option></select><output id=clock></output></nav>
+<input id=seek type=range min=0 step=1 aria-label="Кадр"><select id=events aria-label="События"></select>
+</section>
+<nav><select id=mode><option value=g>XR и исходный GPS</option><option value=filtered>XR и фильтр GPS</option></select><button id=window>Окно ±10 с</button></nav>
+<p id=state></p><main></main>
+<details><summary>Как читать графики</summary><p>Север сверху. Траектория XR строится по смещению камеры от начала каждого непрерывного участка. Разрывы, смена севера и привязки начинают новый участок. Фильтр для сравнения отклоняет точность хуже 25 м и скачки более 20 м, сглаживает новые позиции с весом 0,3. В навигации он не применяется. Расхождение с GPS не доказывает дрейф камеры. Экранная Y — расчётное основание корзины по позе и первой проекции, 0% сверху, 100% снизу. Значения за краем возможны. Это воспроизведение измерений без видеопотока.</p></details>
+<details><summary>Исходный кадр</summary><pre></pre></details></div>
+<script type=module src="lab.js?v=410"></script></html>

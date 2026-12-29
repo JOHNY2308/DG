@@ -142,6 +142,15 @@ for(let i=0;i<8;i++)winHandlers.deviceorientationabsolute({type:'deviceorientati
 assert.equal(els.northProgress.value,8);assert.match(text('northQuality'),/Абсолютная точность не подтверждена/);click('northAuto');click('northClose');click('back');
 console.log('Home near targets, long press, two-finger compass twist without coordinate changes, eight compass sectors OK');
 
+const patchFix=storage.get('dg-coordinate-patches-v1')
+click('startLocal');await settle();assert.ok(els.fixDialog.open)
+gps({coords:{latitude:59.9,longitude:30.3,accuracy:3}});tick()
+assert.equal(text('teeDist'),'0 м')
+winHandlers.deviceorientationabsolute({type:'deviceorientationabsolute',alpha:0,beta:90,gamma:0,absolute:true})
+click('fixAim');assert.equal(els.aimOverlay.hidden,false);click('aimOK');assert.equal(els.aimOverlay.hidden,true)
+assert.equal(storage.get('dg-coordinate-patches-v1'),patchFix)
+assert.equal(JSON.parse(tabStorage.get('dg-active-round-v1')).positionMode,'local')
+click('back')
 // GPS filtering and local anchor on the real course (Lite freezes rather than fakes steps).
 click('go');await settle();gps({coords:{latitude:layout[0].tee[0],longitude:layout[0].tee[1],accuracy:4}});tick();
 const beforeJump=text('teeDist');gps({coords:{latitude:59.9,longitude:30.3,accuracy:3}});tick();assert.equal(text('teeDist'),beforeJump);assert.match(text('positionGPS'),/пределами парка/);
