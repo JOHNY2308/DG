@@ -1,10 +1,11 @@
-import {updateGround,updateHeading,groundConfidence} from './terrain.js?v=330';
-import {distance,bearing} from './core.js?v=330';
-import {worldVector,geoVector} from './spatial.js?v=330';
-import {FloorScanner,isFloorCandidate} from './floor-scan.js?v=330';
-import {makeTeeAnchor,anchoredPosition} from './placement.js?v=330';
-import {validateFloorMemory,captureFloorMemory,restoreFloorEstimate,compareFloorEstimate} from './floor-memory.js?v=330';
-export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rememberFloor=()=>{},beginDemo,state,movePhysical,alignLocal,reportHeading,placeLocalTee=()=>null,fieldFrame=()=>{},navFrame=()=>{},loadThree=()=>import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js')}){
+import {heightOf,elevationDatum} from './positioning.js?v=340';
+import {updateGround,updateHeading,groundConfidence} from './terrain.js?v=340';
+import {distance,bearing} from './core.js?v=340';
+import {worldVector,geoVector} from './spatial.js?v=340';
+import {FloorScanner,isFloorCandidate} from './floor-scan.js?v=340';
+import {makeTeeAnchor,anchoredPosition} from './placement.js?v=340';
+import {validateFloorMemory,captureFloorMemory,restoreFloorEstimate,compareFloorEstimate} from './floor-memory.js?v=340';
+export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rememberFloor=()=>{},beginDemo,state,movePhysical,alignLocal,reportHeading,placeLocalTee=()=>null,fieldFrame=()=>{},navFrame=()=>{},reportTracking=()=>{},reportElevation=()=>{},loadThree=()=>import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js')}){
  const $=id=>document.getElementById(id), start=$('xrStart'), nav=$('xrNav'), status=$('xrStatus'), resumeButton=$('resumeXR'), tools=$('xrTools'), hint=$('xrHint'), diag=$('xrDiag');
  let T,supported=false;try{supported=!!navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar');if(supported)T=await loadThree()}catch(e){status.textContent=e.message}
  start.disabled=!T;nav.hidden=!T;resumeButton.disabled=!T;if(!T){status.textContent='AR Pro недоступен · используйте AR Lite';if(state().mode==='pro-paused')$('resumeDetail').textContent='AR Pro сейчас недоступна на этом устройстве. Раунд сохранён; можно явно выбрать AR Lite.';return {end(){}}}status.textContent='AR Pro доступен · навигация с распознаванием пола';
@@ -81,7 +82,7 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
     fieldObjects.set(key,entry);
    }
    const m=distance(data.origin,p),[x,z]=worldVector(bearing(data.origin,p),m,offset);
-   entry.root.position.set(viewer.x+x,floor,viewer.z+z);entry.root.visible=true;
+   entry.root.position.set(viewer.x+x,floor+(Number.isFinite(item.height)?item.height:heightOf(hole,k)),viewer.z+z);entry.root.visible=true;
    // Both parts share a parent: the luminous pillar moves with the basket or tee.
    entry.icon.position.set(0,0,0);entry.icon.visible=showIcon;
    entry.pillar.position.set(0,0,k==='tee'?-1.35:0);entry.pillar.visible=showBeam;scaleBeam(entry.pillar,m);
@@ -94,7 +95,7 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
  }
  const arrows=[];for(let i=0;i<3;i++){const sh=new T.Shape();sh.moveTo(-.22,0);sh.lineTo(0,.24);sh.lineTo(.22,0);sh.lineTo(.22,-.1);sh.lineTo(0,.13);sh.lineTo(-.22,-.1);sh.closePath();const m=new T.Mesh(new T.ShapeGeometry(sh).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xcaff58,side:T.DoubleSide,transparent:true,opacity:.8}));scene.add(m);arrows.push(m)}
  const scanner=new FloorScanner(),scanPanel=$('floorScanPanel'),stageEl=$('floorStage'),instruction=$('floorInstruction'),measure=$('floorMeasure'),progress=$('floorProgress'),confirmBtn=$('floorConfirm');
- let initialized=false,floor=null,confirmedFloor=null,offset=null,previous=null,key='',frames=0,hits=0,lastUI=0,lastFrame=0,groundPoint=null,groundSamples=[],manualAlign=false,lastViewer=null,lastViewerAt=0,lastGoodYaw=null,markerUntil=0,confirmedAt=0,localAnchor=null,showReference=false,pendingPlacement=false,floorMode='none',restorePending=null,restoreMethod='',mismatch=null,mismatchUntil=0,lastBrowserFloor=null,lastNorthSerial=state().northCommand?.id??0;
+ let initialized=false,floor=null,confirmedFloor=null,offset=null,previous=null,key='',frames=0,hits=0,lastUI=0,lastFrame=0,groundPoint=null,groundSamples=[],manualAlign=false,lastViewer=null,lastViewerAt=0,lastGoodYaw=null,markerUntil=0,confirmedAt=0,localAnchor=null,showReference=false,pendingPlacement=false,floorMode='none',restorePending=null,restoreMethod='',mismatch=null,mismatchUntil=0,lastBrowserFloor=null,lastNorthSerial=state().northCommand?.id??0,datum=null,lastAnchorRevision=state().anchorRevision,localGroundSamples=[];
  const setText=(el,value)=>{if(el.textContent!==value)el.textContent=value};
  const setFloorMode=mode=>{floorMode=mode;hint.dataset.floor=mode};
  const syncReferenceUI=()=>{const el=$('xrShowMark');el.setAttribute('aria-pressed',String(showReference));setText(el,showReference?'Скрыть точку замера':'Показать точку замера')};
@@ -143,7 +144,7 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
  const acceptFloor=()=>{
   if(!lastViewer||performance.now()-lastViewerAt>500){scanner.loseTracking();setScanUI(scanner.snapshot(),null,true);reticle.visible=false;return}
   const point=scanner.confirm();if(!point)return;
-  floor=confirmedFloor=point.y;groundPoint=[point.x,point.z];groundSamples=[];setFloorMode('manual');const memory=captureFloorMemory(lastViewer.p.y,point.y,lastBrowserFloor);rememberFloor(memory);const st=state();
+  floor=confirmedFloor=point.y;groundPoint=[point.x,point.z];groundSamples=[];setFloorMode('manual');const memory=captureFloorMemory(lastViewer.p.y,point.y,lastBrowserFloor);rememberFloor(memory);const st=state();if(datum===null||st.positionMode!=='local')datum=elevationDatum(floor,st.playerElevation??0);
   if(offset===null)offset=(lastGoodYaw??lastViewer.yaw)-(st.heading??0);
   previous=[lastViewer.p.x,lastViewer.p.z];reportHeading?.((lastViewer.yaw-offset+720)%360);
   const autoPlace=!resuming&&!initialized&&st.demo&&st.simMode==='local'&&st.localPristine;
@@ -162,7 +163,7 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
  const applyRestoredFloor=(p,yaw,browserY)=>{
   const estimate=restoreFloorEstimate(restorePending,p.y,browserY);restorePending=null;if(!estimate)return false;
   floor=estimate.y;confirmedFloor=null;groundPoint=null;groundSamples=[];restoreMethod=estimate.method;setFloorMode('restored');scanner.reset();
-  const st=state();if(offset===null)offset=(lastGoodYaw??yaw)-(st.heading??0);
+  const st=state();if(datum===null||st.positionMode!=='local')datum=elevationDatum(floor,st.playerElevation??0);if(offset===null)offset=(lastGoodYaw??yaw)-(st.heading??0);
   previous=[p.x,p.z];initialized=true;pendingPlacement=false;scanPanel.hidden=true;confirmBtn.disabled=true;document.body.classList.remove('floor-scanning');
   setText(hint,'↻ Высота восстановлена · оценка');syncPlacementUI(st);return true;
  };
@@ -187,7 +188,7 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
  $('xrExit').onclick=exit;$('floorCancel').onclick=exit;
  // Reference-space reset can move every XR point; require a fresh measured point
  // instead of trusting an old absolute height. Do not reset the round.
- ref.addEventListener?.('reset',()=>{offset=null;lastGoodYaw=null;localAnchor=null;const st=state();if((floor!==null||restorePending)&&st.fastFloor&&validateFloorMemory(st.floorMemory))beginRestore(st.floorMemory);else startScan()});
+ ref.addEventListener?.('reset',()=>{reportTracking('lost');datum=null;offset=null;lastGoodYaw=null;localAnchor=null;const st=state();if((floor!==null||restorePending)&&st.fastFloor&&validateFloorMemory(st.floorMemory))beginRestore(st.floorMemory);else startScan()});
  if(savedAtLaunch)beginRestore(savedAtLaunch);else startScan();
  session.addEventListener('visibilitychange',()=>{
   // The same XR session can be hidden temporarily without ending. Do not start Lite.
@@ -198,9 +199,9 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
  onSessionReady(roundId);
  renderer.setAnimationLoop((time,frame)=>{
   if(!frame)return;frames++;const dt=lastFrame?Math.min(.1,(time-lastFrame)/1000):0;lastFrame=time;
-  const st=state();if(!st.active){requestEnd('stopped');return}if(session.visibilityState==='hidden'){fieldFrame(null);navFrame(null);previous=null;lastViewer=null;hideNavigation();reticle.visible=false;return}
+  const st=state();if(!st.active){requestEnd('stopped');return}if(session.visibilityState==='hidden'){reportTracking('lost');fieldFrame(null);navFrame(null);previous=null;lastViewer=null;hideNavigation();reticle.visible=false;return}
   const pose=frame.getViewerPose(ref);
-  if(!pose){fieldFrame(null);navFrame(null);lastViewer=null;previous=null;reticle.visible=false;hideNavigation();syncPlacementUI(st);if(floor===null){scanner.loseTracking();setScanUI(scanner.snapshot(),null,true)}else setText(hint,'Трекинг потерян · двигайте телефоном');renderer.render(scene,camera);return}
+  if(!pose){reportTracking('lost');fieldFrame(null);navFrame(null);lastViewer=null;previous=null;reticle.visible=false;hideNavigation();syncPlacementUI(st);if(floor===null){scanner.loseTracking();setScanUI(scanner.snapshot(),null,true)}else setText(hint,'Трекинг потерян · двигайте телефоном');renderer.render(scene,camera);return}
   const p=pose.transform.position,q=pose.transform.orientation,dir=new T.Vector3(0,0,-1).applyQuaternion(new T.Quaternion(q.x,q.y,q.z,q.w));
   const yaw=Math.atan2(dir.x,-dir.z)*180/Math.PI,horizontal=Math.hypot(dir.x,dir.z);
   lastViewer={p:{x:p.x,y:p.y,z:p.z},yaw};lastViewerAt=performance.now();lastBrowserFloor=browserFloor(frame,p.y);
@@ -216,30 +217,47 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
   }
   if(floor===null&&restorePending)applyRestoredFloor(p,yaw,lastBrowserFloor);
   if(floor===null){
-   fieldFrame(null);navFrame(null);const snap=scanner.ingest(sample,p,time);
+   reportTracking('scanning');fieldFrame(null);navFrame(null);const snap=scanner.ingest(sample,p,time);
    setScanUI(snap,p);drawMarker(snap,performance.now());hideNavigation();
    if(time-lastUI>400){lastUI=time;setText(diag,'XR '+frames+' · попадания '+hits+' · '+snap.stage)}
    renderer.render(scene,camera);return;
   }
-  refineRestoredFloor(sample,p,time);
+  refineRestoredFloor(sample,p,time);reportTracking('tracking');
+  // A new manual anchor defines the coordinate of the next valid viewer pose,
+  // not a displacement from the previous GPS or an earlier XR position.
+  if(st.anchorRevision!==lastAnchorRevision){lastAnchorRevision=st.anchorRevision;previous=[p.x,p.z];localAnchor=null;localGroundSamples=[];
+   if(st.positionMode==='local'){const level=sample&&Math.hypot(sample.x-p.x,sample.z-p.z)<1.5?sample.y:floor;
+    datum=elevationDatum(level,st.playerElevation??0);floor=level;confirmedFloor=level;
+   }else datum=elevationDatum(floor,st.playerElevation??0);
+  }
+  if(datum===null)datum=elevationDatum(floor,st.playerElevation??0);
+  // Current terrain is estimated from stable nearby hit tests. Keep the park
+  // datum fixed even when walking over a slope. Never infer elevation from
+  // vertical phone motion alone.
+  if(st.positionMode==='local'&&!st.localNeedsAnchor&&sample&&Math.hypot(sample.x-p.x,sample.z-p.z)<1.5&&p.y-sample.y>.45&&p.y-sample.y<2.6){
+    localGroundSamples.push(sample.y);if(localGroundSamples.length>10)localGroundSamples.shift();
+    if(localGroundSamples.length===10){const sorted=[...localGroundSamples].sort((a,b)=>a-b);if(sorted[9]-sorted[0]<.14){floor=sorted[4];reportElevation(floor-datum,true);}}
+  }else localGroundSamples=[];
+
   if(st.northCommand&&st.northCommand.id!==lastNorthSerial&&horizontal>.45){
    lastNorthSerial=st.northCommand.id;localAnchor=null;previous=[p.x,p.z];
    if(st.northCommand.auto){if(good)offset=yaw-st.heading;else manualAlign=true}
    else if(Number.isFinite(st.northCommand.heading)){offset=yaw-st.northCommand.heading;manualAlign=false}
    if(offset!==null)reportHeading?.((yaw-offset+720)%360);
   }else if(good&&manualAlign){offset=yaw-st.heading;manualAlign=false;previous=[p.x,p.z]}
-  else if(good&&!st.demo&&!st.manualNorth)offset=updateHeading(offset,yaw-st.heading,dt);
+  else if(good&&!st.demo&&!st.manualNorth&&st.positionMode!=='local')offset=updateHeading(offset,yaw-st.heading,dt);
   // Maintain the confirmed height; permit only small, stable local refinement
   // near that same height. A different surface needs explicit confirmation.
   if(sample&&!st.demo&&confirmedFloor!==null&&Math.abs(sample.y-confirmedFloor)<=.10&&Math.hypot(sample.x-p.x,sample.z-p.z)<3){
    groundSamples.push(sample.y);if(groundSamples.length>15)groundSamples.shift();
    if(groundSamples.length>=10){const sorted=[...groundSamples].sort((a,b)=>a-b);if(sorted.at(-1)-sorted[0]<.07){floor=updateGround(floor,sorted[Math.floor(sorted.length/2)],dt);groundPoint=[sample.x,sample.z]}}
   }else groundSamples=[];
-  if(previous&&st.demo){const dx=p.x-previous[0],dz=p.z-previous[1];if(Math.hypot(dx,dz)<1){const [az,m]=geoVector(dx,dz,offset);if(m>.001)movePhysical(az,m)}}
-  previous=[p.x,p.z];const now=state(),h=now.hole;const ready=!!(now.position&&h);syncPlacementUI(now);hideNavigation();if(floorMode==='restored')reticle.visible=false;else drawMarker(scanner.snapshot(),performance.now());
- if(now.fieldMode){navFrame(null);renderFieldWorld(fieldFrame(pose,offset,floor),p,offset,floor);renderer.render(scene,camera);return;}
- navFrame(ready?pose:null,offset,floor);
- if(ready){const dest=now.phase?h.basket:h.tee,d=distance(now.position,dest),az=bearing(now.position,dest);const place=(obj,point)=>{const m=distance(now.position,point),[x,z]=worldVector(bearing(now.position,point),m,offset);obj.position.set(p.x+x,floor,p.z+z);return m};let td=place(group,h.tee);const bd=place(basket,h.basket),locked=anchoredPosition(localAnchor,now,floor);
+  if(previous&&((st.demo&&st.positionMode!=='local')||(st.positionMode==='local'&&!st.localNeedsAnchor))){const dx=p.x-previous[0],dz=p.z-previous[1];if(Math.hypot(dx,dz)<1){const [az,m]=geoVector(dx,dz,offset);if(m>.001)movePhysical(az,m)}else if(st.positionMode==='local')reportTracking('lost')}
+  previous=[p.x,p.z];const now=state(),h=now.hole;const ready=!!(now.position&&h&&!(now.positionMode==='local'&&now.localNeedsAnchor));syncPlacementUI(now);hideNavigation();if(floorMode==='restored')reticle.visible=false;else drawMarker(scanner.snapshot(),performance.now());
+ const modelDatum=now.positionMode==='local'||Number.isFinite(h?.teeHeight)||Number.isFinite(h?.basketHeight)?(datum??floor):floor;
+ if(now.fieldMode){navFrame(null);renderFieldWorld(fieldFrame(ready?pose:null,offset,modelDatum),p,offset,modelDatum);renderer.render(scene,camera);return;}
+ navFrame(ready?pose:null,offset,modelDatum);
+ if(ready){const dest=now.phase?h.basket:h.tee,d=distance(now.position,dest),az=bearing(now.position,dest);const place=(obj,point,k)=>{const m=distance(now.position,point),[x,z]=worldVector(bearing(now.position,point),m,offset);obj.position.set(p.x+x,modelDatum+heightOf(h,k),p.z+z);return m};let td=place(group,h.tee,'tee');const bd=place(basket,h.basket,'basket'),locked=anchoredPosition(localAnchor,now,modelDatum+heightOf(h,'tee'));
  if(locked){group.position.set(locked.x,locked.y,locked.z);td=Math.hypot(locked.x-p.x,locked.z-p.z)}
  group.visible=td<150;pad.visible=true;beam.visible=!now.phase;beam.position.z=-1.35;group.rotation.y=-(bearing(h.tee,h.basket)+offset)*Math.PI/180;basket.visible=bd<150;blueBeam.position.copy(basket.position);blueBeam.visible=!!now.phase&&bd<150;for(const [obj,m] of [[beam,td],[blueBeam,bd]]){scaleBeam(obj,m)}const k=[h.number,h.par,h.length].join(':');if(k!==key){key=k;paintTeeLabel(g,tex,h)}arrows.forEach((a,i)=>{const m=2+i*2;a.visible=d>m+1;const [ax,az2]=worldVector(az,m,offset);a.position.set(p.x+ax,floor+.04,p.z+az2);a.rotation.y=-(az+offset)*Math.PI/180;a.material.color.setHex(now.phase?0x50e5ff:0xcaff58)})}
 

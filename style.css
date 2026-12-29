@@ -242,3 +242,14 @@ body #northDialog[open]{position:fixed;inset:auto 0 max(6px,env(safe-area-inset-
 #testGuide input[type=checkbox]{width:auto;accent-color:#caff58}
 #testNotes{width:100%;font:inherit;border-radius:8px;padding:8px;background:#263f4c;color:white;border:1px solid #fff4}
 #testGuide{overflow:auto;max-height:88dvh}
+
+#positionDialog{max-height:85dvh;overflow:auto}
+#positionDialog select{max-width:100%;margin:4px;padding:8px}
+#positionDialog .fieldRow label{flex:1}
+#mapPositionPick{display:flex;align-items:center;gap:4px;padding:4px;color:#caff58;font-size:12px}
+#mapPositionPick[hidden]{display:none}
+#mapDialog:has(#mapPositionPick:not([hidden])) #osm{height:calc(100% - 104px)}
+#mapPositionPick button{font-size:11px;padding:7px;min-width:50px}
+#fieldHeight{width:75px}
+#playerElevation{max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.heightLabel{display:block;color:#aabfca;font-size:10px;line-height:1.15;white-space:normal}.heightLabel:empty{display:none}

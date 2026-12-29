@@ -6,6 +6,7 @@
     "test:floor": "node test-floor.js && node test-placement.js && node test-floor-memory.js && node test-xr.js",
     "test:lifecycle": "node test-checkpoint.js && node test-ui.js && node test-xr.js",
     "test:parks": "node test-parks.js",
-    "test:field": "node test-field.js"
+    "test:field": "node test-field.js",
+    "test:positioning": "node test-positioning.js"
   }
 }

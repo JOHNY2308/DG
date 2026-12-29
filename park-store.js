@@ -1,4 +1,4 @@
-import {normalize,valid,distance} from './core.js?v=330';
+import {normalize,valid,distance} from './core.js?v=340';
 export const PARK_KEY='dg-parks-v1';
 export const LAYER_KEY='dg-map-layer';
 const ownId=/^(?:custom-[a-zA-Z0-9-]{1,80}|metrix-\d{1,12})$/;
@@ -15,7 +15,7 @@ export function normalizePark(p){
   const tee=valid(h.tee)?h.tee.slice():null,basket=valid(h.basket)?h.basket.slice():null;
   const par=Number(h.par);const n=Number(h.length);let length=tee&&basket?Math.round(distance(tee,basket)):0;
   if(Number.isFinite(n)&&n>0&&n<=10000&&h.lengthSource==='official')length=Math.round(n);
-  return {number:String(h.number??i+1).slice(0,12),par:Number.isInteger(par)&&par>=2&&par<=10?par:3,tee,basket,length,lengthSource:h.lengthSource==='official'&&n>0&&n<=10000?'official':'gps'};
+  return {...(Number.isFinite(h.teeHeight)&&Math.abs(h.teeHeight)<=300?{teeHeight:h.teeHeight}:{}),...(Number.isFinite(h.basketHeight)&&Math.abs(h.basketHeight)<=300?{basketHeight:h.basketHeight}:{}),number:String(h.number??i+1).slice(0,12),par:Number.isInteger(par)&&par>=2&&par<=10?par:3,tee,basket,length,lengthSource:h.lengthSource==='official'&&n>0&&n<=10000?'official':'gps'};
  });
  return {id:p.id,name:p.name.trim().slice(0,100),holes,metrixId:p.metrixId&&/^\d{1,12}$/.test(String(p.metrixId))?String(p.metrixId):null,updatedAt:Number.isFinite(p.updatedAt)?p.updatedAt:Date.now()};
 }

@@ -142,6 +142,25 @@ for(let i=0;i<8;i++)winHandlers.deviceorientationabsolute({type:'deviceorientati
 assert.equal(els.northProgress.value,8);assert.match(text('northQuality'),/Абсолютная точность не подтверждена/);click('northAuto');click('northClose');click('back');
 console.log('Home near targets, long press, two-finger compass twist without coordinate changes, eight compass sectors OK');
 
+// GPS filtering and local anchor on the real course (Lite freezes rather than fakes steps).
+click('go');await settle();gps({coords:{latitude:layout[0].tee[0],longitude:layout[0].tee[1],accuracy:4}});tick();
+const beforeJump=text('teeDist');gps({coords:{latitude:59.9,longitude:30.3,accuracy:3}});tick();assert.equal(text('teeDist'),beforeJump);assert.match(text('positionGPS'),/пределами парка/);
+click('positionOpen');els.anchorHole.value=String(layout[0].number);click('anchorBasket');tick();assert.equal(text('basketDist'),'0 м');assert.match(text('positionStatus'),/зафиксирована/);
+const anchor=JSON.parse(tabStorage.get('dg-active-round-v1'));assert.equal(anchor.positionMode,'local');assert.ok(anchor.position);
+gps({coords:{latitude:59.9,longitude:30.3,accuracy:3}});tick();assert.equal(text('basketDist'),'0 м');assert.match(text('positionGPS'),/не совпадает/);
+click('positionOpen');click('positionGPSReturn');assert.equal(JSON.parse(tabStorage.get('dg-active-round-v1')).positionMode,'local','declining bad GPS does not move player');
+click('anchorMap');assert.equal(els.mapPositionPick.hidden,false);const pe={pointerId:1,clientX:50,clientY:50,target:{closest:()=>false}};els.osm.onpointerdown(pe);els.osm.onpointerup(pe);assert.equal(els.mapPickConfirm.disabled,false);click('mapPickConfirm');assert.equal(els.mapDialog.open,false);
+const pLocal=JSON.parse(tabStorage.get('dg-active-round-v1')).position;gps({coords:{latitude:pLocal[0],longitude:pLocal[1],accuracy:3}});gps({coords:{latitude:pLocal[0],longitude:pLocal[1],accuracy:3}});gps({coords:{latitude:pLocal[0],longitude:pLocal[1],accuracy:3}});assert.match(text('positionGPS'),/GPS снова рядом/);
+click('positionOpen');click('positionGPSReturn');assert.equal(JSON.parse(tabStorage.get('dg-active-round-v1')).positionMode,'gps');click('back');
+console.log('Real position: reject remote spoof even with 3m claimed accuracy, basket/map manual anchor, ignore GPS, recovery advice, explicit GPS return OK');
+
+// Elevation edits in demo, two-finger vertical gesture, no compass change, no real patch writes.
+const patchBeforeHeight=storage.get('dg-coordinate-patches-v1');click('demo');await settle();winHandlers.deviceorientationabsolute({type:'deviceorientationabsolute',alpha:0,beta:90,gamma:0,absolute:true});click('homeTargets');tick();click('correctBasket');tick();
+const oldH=JSON.parse(tabStorage.get('dg-active-round-v1')).route[0];click('fieldHeightUp');assert.equal(Number(els.fieldHeight.value),.1);click('fieldCancelPoint');assert.equal(Number(els.fieldHeight.value),0);
+els.fieldCanvas.onpointerdown(finger(1,30,70));els.fieldCanvas.onpointerdown(finger(2,70,70));els.fieldCanvas.onpointermove(finger(1,30,30));els.fieldCanvas.onpointermove(finger(2,70,30));els.fieldCanvas.onpointerup(finger(2,70,30));els.fieldCanvas.onpointerup(finger(1,30,30));const expected=pressed('fieldFine')==='true'?.25:1;assert.equal(Number(els.fieldHeight.value),expected);click('fieldConfirmPoint');
+const raised=JSON.parse(tabStorage.get('dg-active-round-v1')).route[0];assert.equal(raised.basketHeight,expected);assert.deepEqual(raised.basket,oldH.basket);assert.deepEqual(raised.tee,oldH.tee);assert.equal(storage.get('dg-coordinate-patches-v1'),patchBeforeHeight);click('fieldClose');assert.match(text('basketHeightLabel'),/Отм\./);click('back');
+console.log('Elevation: precise ±10cm, cancel, parallel two-finger vertical gesture, independent coordinate, display and demo isolation OK');
+
 // Direct editor/WebXR projection integration: no schematic draw in Pro, and
 // touching the upper part of the actual luminous pillar selects and edits it.
 const {initFieldEditor}=await import('./field-editor.js');

@@ -1,3 +1,4 @@
+import {distance} from './core.js';
 // Integration test: execute actual WebXR controller against mocked Three.js and XR frames.
 // No claim of physical ARCore / browser testing.
 import assert from 'node:assert/strict';
@@ -40,11 +41,11 @@ class Session extends EventTarget{visibilityState='visible';async requestReferen
 let vibrations=0;
 Object.defineProperty(globalThis,'navigator',{value:{xr:{isSessionSupported:async()=>true,requestSession:async()=>{if(failRequest)throw Error('Mock camera unavailable');xrSession=new Session;return xrSession}},vibrate(){vibrations++}}});
 globalThis.alert=(e)=>{throw Error(e)};
-let fieldMode=false,fieldFrames=0,lastFieldPose=null,fieldData=null,manualNorth=false,northCommand=null;
+let fieldMode=false,fieldFrames=0,lastFieldPose=null,fieldData=null,manualNorth=false,northCommand=null,demoMode=true,positionMode='auto',anchorRevision=0,playerElevation=0,localNeedsAnchor=false,trackStatus='none';
 let mode='lite',endReasons=[],readyCalls=0,fastFloor=false,floorMemory=null,memoryWrites=0;
 let active=true,phase=1,aligns=0,pauses=0,resumes=0,begins=0,moves=0,placements=0,simMode='park',localPristine=false,localEpoch=1,virtualMotion={east:0,north:0};
 let position=[55.71,37.54],hole={number:6,par:3,length:87,tee:[55.71005,37.54],basket:[55.71084,37.54]};
-const controller=await initXR({pauseCamera:()=>{pauses++;mode='pro-starting'},resumeCamera:r=>{resumes++;endReasons.push(r.reason);mode=r.reason==='lite'?'lite':'pro-paused'},onSessionReady:()=>{readyCalls++;mode='pro-active'},rememberFloor:m=>{floorMemory=m;memoryWrites++},beginDemo:()=>begins++,fieldFrame:p=>{fieldFrames++;lastFieldPose=p;return p?fieldData:null},state:()=>({fieldMode,active,demo:true,position,heading:0,manualNorth,northCommand,source:'Компас',fresh:true,hole,phase,simMode,localPristine,localEpoch,virtualMotion,mode,fastFloor,floorMemory}),placeLocalTee:({viewer,hit,offset})=>{assert.equal(simMode,'local');placements++;localPristine=false;hole=localTeeFromHit(position,hole,viewer,hit,offset);return hole},movePhysical:(az,m)=>{moves++;position=destinationPoint(position,az,m)},alignLocal:()=>aligns++,reportHeading:()=>{},loadThree:async()=>T});
+const controller=await initXR({pauseCamera:()=>{pauses++;mode='pro-starting'},resumeCamera:r=>{resumes++;endReasons.push(r.reason);mode=r.reason==='lite'?'lite':'pro-paused'},onSessionReady:()=>{readyCalls++;mode='pro-active'},rememberFloor:m=>{floorMemory=m;memoryWrites++},beginDemo:()=>begins++,fieldFrame:p=>{fieldFrames++;lastFieldPose=p;return p?fieldData:null},reportTracking:t=>{trackStatus=t;if(t==='lost'&&positionMode==='local')localNeedsAnchor=true},state:()=>({fieldMode,active,demo:demoMode,position,positionMode,anchorRevision,playerElevation,localNeedsAnchor,heading:0,manualNorth,northCommand,source:'Компас',fresh:true,hole,phase,simMode,localPristine,localEpoch,virtualMotion,mode,fastFloor,floorMemory}),placeLocalTee:({viewer,hit,offset})=>{assert.equal(simMode,'local');placements++;localPristine=false;hole=localTeeFromHit(position,hole,viewer,hit,offset);return hole},movePhysical:(az,m)=>{moves++;position=destinationPoint(position,az,m)},alignLocal:()=>aligns++,reportHeading:()=>{},loadThree:async()=>T});
 assert.equal(els.xrStart.disabled,false);
 await els.xrStart.onclick();let renderer=lastRenderer;
 assert.equal(begins,1);assert.equal(pauses,1);assert.ok(classes.has('floor-scanning'));assert.equal(els.floorConfirm.disabled,true);
@@ -82,13 +83,23 @@ fieldMode=true;fieldData={origin:position,items:[
 const editWorld=obj('fieldWorld'),editTee=editWorld.children.find(x=>x.name==='field-tee-6'),editBasket=editWorld.children.find(x=>x.name==='field-basket-6');
 assert.equal(editWorld.visible,true);assert.ok(editTee.visible&&editBasket.visible);assert.equal(editTee.children[0].children.length,4,'actual tee pad, not a schematic');assert.equal(editBasket.children[0].children.length,4,'actual basket model');assert.equal(editBasket.children[1].children.length,4,'same luminous pillar meshes');assert.equal(editBasket.children[1].visible,true);assert.equal(editBasket.position.y,0);
 const before=editBasket.position.x;fieldData={origin:position,items:[{...fieldData.items[1],p:destinationPoint(hole.basket,90,10)}]};frame([]);
-assert.equal(editTee.visible,false,'only chosen target');assert.equal(editBasket.visible,true);assert.ok(editBasket.position.x>before+9,'draft moves basket and its beam together');assert.deepEqual(editBasket.children[1].position,new Vec(0,0,0));
+assert.equal(editTee.visible,false,'only chosen target');assert.equal(editBasket.visible,true);assert.ok(editBasket.position.x>before+9,'draft moves basket and its beam together');assert.deepEqual(editBasket.children[1].position,new Vec(0,0,0));fieldData.items[0].height=1.7;frame([]);assert.ok(Math.abs(editBasket.position.y-1.7)<.001);
 frame([],false);assert.equal(lastFieldPose,null);assert.equal(editWorld.visible,false,'hide 3D editor on tracking loss');fieldMode=false;frame([]);assert.equal(editWorld.visible,false);assert.equal(obj('tee').visible,true);assert.equal(obj('basketBeam').visible,true);
 const unchanged=JSON.stringify(hole);const oldX=obj('basket').position.x;
 manualNorth=true;northCommand={id:1,heading:90};frame([]);assert.ok(Math.abs(obj('basket').position.x-oldX)>50);assert.equal(JSON.stringify(hole),unchanged);
 manualNorth=false;northCommand={id:2,auto:true};frame([]);assert.ok(Math.abs(obj('basket').position.x-oldX)<.01);assert.equal(JSON.stringify(hole),unchanged);northCommand=null;
 console.log('AR Pro manual compass rotation and auto reset preserve original geographic points OK');
 console.log('AR Pro field scene: original tee/basket meshes, luminous columns, shared movement, single target, tracking and navigation recovery OK');
+// Local real navigation: known anchor, world height datum, motion, and freeze on tracking loss.
+const oldHole=hole,oldPosition=position,oldViewer={...viewerPosition},oldMoves=moves;
+demoMode=false;positionMode='local';anchorRevision++;playerElevation=1;position=[...hole.tee];
+hole={...hole,teeHeight:1,basketHeight:3};frame([hit(0,0,-1)]);
+assert.ok(Math.abs(obj('tee').position.y)<.001);assert.ok(Math.abs(obj('basket').position.y-2)<.001);
+viewerPosition={...viewerPosition,z:viewerPosition.z-.5};frame([]);assert.ok(Math.abs(distance(oldHole.tee,position)-.5)<.001);assert.equal(trackStatus,'tracking');
+const frozen=position.slice();frame([],false);assert.equal(localNeedsAnchor,true);viewerPosition={...viewerPosition,z:viewerPosition.z-.4};frame([]);assert.deepEqual(position,frozen);assert.equal(obj('tee').visible,false);
+localNeedsAnchor=false;anchorRevision++;position=[...hole.basket];playerElevation=3;frame([hit(0,0,-1)]);assert.deepEqual(position,hole.basket);assert.equal(obj('basket').position.y,0);
+demoMode=true;positionMode='auto';anchorRevision++;playerElevation=0;position=oldPosition;viewerPosition=oldViewer;hole=oldHole;moves=oldMoves;frame([]);moves=oldMoves;
+console.log('Real local XR: re-anchor, meter travel, fixed park datum and elevated basket, tracking loss freezes navigation, rebind works OK');
 for(let i=0;i<47;i++)frame([]);
 assert.equal(obj('floorMarker').visible,false,'confirmation marker times out');
 els.xrReset.onclick();assert.ok(classes.has('floor-scanning'));assert.equal(els.floorConfirm.disabled,true);
