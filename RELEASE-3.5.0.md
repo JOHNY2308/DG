@@ -1,0 +1,2 @@
+# 3.5.0 — Spatial Stability (field beta)
+Fixed horizontal world origin, GPS diagnostic-only after initial position in AR Pro, explicit north alignment, physical XR movement in all position modes, jump guard, rolling 10 Hz JSON telemetry (up to 30 minutes), bug markers. Existing floor refinement retained. Export in settings. Logs contain location; share only intentionally. No native device test, replay UI or raw IMU logging in this build. AR Lite unchanged. Upload archive contents to GitHub Pages root.

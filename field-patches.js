@@ -1,5 +1,5 @@
-import {valid,distance} from './core.js?v=340';
-import {heightOf,validHeight} from './positioning.js?v=340';
+import {valid,distance} from './core.js?v=350';
+import {heightOf,validHeight} from './positioning.js?v=350';
 export const PATCH_KEY='dg-coordinate-patches-v1';
 export const layoutKey=id=>/^\d+$/.test(String(id))?'metrix-'+id:String(id);
 const same=(a,b)=>valid(a)&&valid(b)&&distance(a,b)<.5;

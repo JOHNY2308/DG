@@ -1,4 +1,4 @@
-import {normalize,valid,distance} from './core.js?v=340';
+import {normalize,valid,distance} from './core.js?v=350';
 export const PARK_KEY='dg-parks-v1';
 export const LAYER_KEY='dg-map-layer';
 const ownId=/^(?:custom-[a-zA-Z0-9-]{1,80}|metrix-\d{1,12})$/;
