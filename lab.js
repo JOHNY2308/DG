@@ -1,4 +1,4 @@
-import {replay} from './replay.js?v=420'
+import {replay} from './replay.js?v=450'
 const $=id=>document.getElementById(id),num=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):'—'
 let frames=[],index=0,local=false,timer,at,start
 const colors=['#68e4ff','#ffb67c','#caff69','#dfabff']
@@ -23,7 +23,7 @@ function draw(){
  if(!frames.length)return
  const f=frames[index],r=f.raw
  $('seek').value=index;$('clock').textContent=num((f.time-frames[0].time)/1000)+' с'
- $('state').textContent=(r.event||r.tracking||'Кадр')+' · Лунка '+(r.hole??'—')+' · GPS ±'+num(r.gps?.accuracy,0)+' м · Расхождение '+num(f.diff)+' м · '+(r.gpsWhy||'Нет решения в журнале')+($('mode').value==='filtered'?' · Фильтр: '+f.why:'')
+ $('state').textContent=(r.event||r.tracking||'Кадр')+' · Отрезок '+(r.hole??'—')+' · GPS ±'+num(r.gps?.accuracy,0)+' м · Расхождение '+num(f.diff)+' м · '+(r.gpsWhy||'Нет решения в журнале')+($('mode').value==='filtered'?' · Фильтр: '+f.why:'')
  document.querySelector('pre').textContent=JSON.stringify({...r,actions:f.actions},null,2)
  const part=local?frames.filter(v=>Math.abs(v.time-f.time)<=10000):frames
  charts[0][1][1]=$('mode').value

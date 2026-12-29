@@ -1,5 +1,5 @@
-import {distance,bearing} from './core.js?v=420';
-import {worldVector} from './spatial.js?v=420';
+import {distance,bearing} from './core.js?v=450';
+import {worldVector} from './spatial.js?v=450';
 export class WorldAnchor {
  reset(){this.origin=null}
  bind(point,p,offset){this.origin={point:[...point],x:p.x,z:p.z,offset}}

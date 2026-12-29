@@ -1,9 +1,9 @@
-import {bearing,distance,valid} from './core.js?v=420';
-import {destinationPoint} from './placement.js?v=420';
-import {project,groundDrag,aimAtScreen,nudge,ray,twistAngle} from './field-geometry.js?v=420';
-import {readPatch,changePoint,writePatch,removePoint,applyPatch} from './field-patches.js?v=420';
-import {heightOf,validHeight,signedHeight} from './positioning.js?v=420';
-import {videoFrame,crop,matchTemplate} from './basket-vision.js?v=420';
+import {bearing,distance,valid} from './core.js?v=450';
+import {destinationPoint} from './placement.js?v=450';
+import {project,groundDrag,aimAtScreen,nudge,ray,twistAngle} from './field-geometry.js?v=450';
+import {readPatch,changePoint,writePatch,removePoint,applyPatch} from './field-patches.js?v=450';
+import {heightOf,validHeight,signedHeight} from './positioning.js?v=450';
+import {videoFrame,crop,matchTemplate} from './basket-vision.js?v=450';
 export function initFieldEditor({state,onCommit,onExit=()=>{},exportPatch,openMap,openPro,openNorth=()=>{},openPosition=()=>{},rotateNorth=()=>{},finishRotation=()=>{}}){
  const $=id=>document.getElementById(id),canvas=$('fieldCanvas'),g=canvas.getContext('2d');
  let active=false,number=null,kind='basket',draft=null,draftHeight=null,anchor=null,drag=null,cam=null,markers=[],template=null,suggestion=null,paintAt=0,renderOrigin=null,solo=false,smartView=false,fine=false;
@@ -40,7 +40,7 @@ export function initFieldEditor({state,onCommit,onExit=()=>{},exportPatch,openMa
  function open(initialKind='basket',only=false){
   const s=state();if(!s.active||!s.route.length)return false;if(active)return choose(s.hole?.number??number,initialKind);
   active=true;number=String(s.hole?.number??s.route[0].number);kind=initialKind==='tee'?'tee':'basket';draft=draftHeight=anchor=drag=suggestion=cam=null;markers=[];template=null;solo=only;smartView=false;fingers.clear();twist=null;
-  $('fieldHole').replaceChildren(...s.route.map(h=>new Option('Лунка '+h.number,String(h.number))));$('fieldPanel').hidden=false;canvas.hidden=false;document.body.classList.add('field-editing');const conflicts=!s.demo&&s.base?.length?applyPatch(s.base,readPatch(s.layout)).conflicts.length:0;msg(conflicts?('Конфликт патча: '+conflicts+' точек пропущены. Проверьте и подтвердите новые координаты.'):(s.demo?'Демо: реальные координаты не изменятся. ':'')+'1 палец — земля; 2 параллельно ↑↓ — высота; вращение — компас.');sync();return true;
+  $('fieldHole').replaceChildren(...s.route.map(h=>new Option('Отрезок '+h.number,String(h.number))));$('fieldPanel').hidden=false;canvas.hidden=false;document.body.classList.add('field-editing');const conflicts=!s.demo&&s.base?.length?applyPatch(s.base,readPatch(s.layout)).conflicts.length:0;msg(conflicts?('Конфликт патча: '+conflicts+' точек пропущены. Проверьте и подтвердите новые координаты.'):(s.demo?'Демо: реальные координаты не изменятся. ':'')+'1 палец — земля; 2 параллельно ↑↓ — высота; вращение — компас.');sync();return true;
  }
  function close(force=false){if(!active)return true;if(!force&&!discard())return false;active=false;fingers.clear();twist=null;draft=draftHeight=anchor=drag=cam=suggestion=template=null;markers=[];canvas.hidden=true;$('fieldPanel').hidden=true;document.body.classList.remove('field-editing');onExit();return true}
  function setDraft(p){if(!valid(p))return;draft=p.slice();suggestion=null;sync()}

@@ -279,3 +279,117 @@ main:has(#visor:not([hidden])) #nav{opacity:0!important;pointer-events:none!impo
 #verticalQuickValue{font-size:20px;font-weight:800;background:none;border:none}
 #vPanel #vSave{background:#caff58;color:#10242a}
 #vPanel #verticalQuick{width:100%;margin:0;accent-color:#caff58;height:42px;touch-action:none}
+main #setup{display:block;overflow:auto;background:radial-gradient(ellipse at 85% 0,#21443d,transparent 58%),#0b171b;padding: max(32px,env(safe-area-inset-top)) 18px 56px}
+.hub{margin:0 auto;max-width:480px;display:grid;gap:12px;grid-template-columns:100%}
+.brand{font-size:11px;letter-spacing:2px;color:#a6d8c6;font-weight:700}
+.hub h1{font-size:38px;letter-spacing:-1.6px;margin:6px 0 10px}
+#setup .hub details,#setup #newPark,#setup #playScan{background:#ffffff0d;border:1px solid #ffffff15;color:white;padding:19px;border-radius:22px;text-align:left;font-size:18px;font-weight:650;position:relative}
+#setup .hub summary{cursor:pointer;list-style:none;font-size:17px}
+.hub summary:after,#newPark:after{content:'›';position:absolute;right:20px;top:15px;font-size:24px;color:#a6d8c6}
+.hub details[open]>summary:after{transform:rotate(90deg)}
+.hub details[open]{display:flex;flex-direction:column;gap:10px}
+.hub details>*:not(summary){margin-top:12px;width:100%;font-size:14px}
+#setup .hub small{display:block;font-weight:450;font-size:13px;margin-top:5px;color:#bacbce;line-height:1.5}
+#setup #playScan{background:linear-gradient(115deg,#d9ff86,#92ecb6);color:#112e26;font-size:28px;letter-spacing:-.7px;padding:24px 20px}
+#setup #playScan small{color:#234439;letter-spacing:0;font-size:14px}
+#playScan svg{position:absolute;height:84%;right:3%;top:8%;transform:rotate(9deg)}
+#scanError:empty,#walk[hidden]{display:none}
+.hub select,#findPark{width:100%;margin:8px 0;padding:13px;border:0;border-radius:13px;background:#eff8f5;color:#142725;font:inherit}
+#results{max-height:23dvh;overflow:auto}
+#results button{display:block;background:#233e41;color:white;border-radius:12px;text-align:left;width:100%;margin:4px 0;font-size:14px}
+#walk{width:100%;margin-bottom:5px}
+.training #correctionActions,.training #fieldOpen{display:none!important}
+.hub a{color:#a6d8c6;display:block}
+.training #mapDialog:has(#walk:not([hidden])) #osm{height:calc(100% - 102px)} #mapDialog #walk{width:100%}
+#choice{font-weight:bold;color:#b9fa98} #manualImport,.metrixHelp{padding:10px 0} #metrixDialog summary{cursor:pointer}
+
+/* Mobile surfaces */
+:root{--surface:#182329;--action:#a2f5cd;--ink:#f3f8fa;--muted:#a9bcc3;--line:#ffffff13;--hud:#0d191fee}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;letter-spacing:-.012em}
+button,summary,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{transition:background .16s,opacity .16s,transform .12s}
+button:active{transform:scale(.975)}
+button:focus-visible,summary:focus-visible{outline:2px solid #67eabe;outline-offset:2px}
+main #setup{background:linear-gradient(165deg,#172e30,#0c1319 45%);padding-top:max(30px,env(safe-area-inset-top))}
+#setup .hub{gap:10px}
+#setup .brand{color:var(--action);font-size:12px;letter-spacing:1.6px}
+#setup .hub h1{font-size:34px;font-weight:720;letter-spacing:-1.3px}
+#setup #playScan{background:#a6efce url(fairway.svg) right center/100% 100% no-repeat;color:#0b352f;min-height:clamp(135px,41vw,190px);padding:16px 5% 30px;border:0}
+#setup #playScan small{font-weight:550;letter-spacing:-.25px;font-size:clamp(11px,3.3vw,14px)}
+#setup .hub details,#setup #newPark{background:#1b282f;border:1px solid var(--line);border-radius:19px;padding:17px}
+#setup .hub summary,#setup #newPark{font-size:17px;line-height:1.25;font-weight:620;letter-spacing:-.35px}
+#setup .hub summary,#setup #newPark{padding-left:56px;padding-right:24px}
+#setup #newPark{padding-left:73px}
+.hub .badge{position:absolute;left:15px;top:17px;width:42px;height:42px;padding:10px;background:#a2f5cd18;color:var(--action);border-radius:14px}
+#newPark .badge{color:#93caff;background:#76adff21}
+#demoGroup .badge{color:#d8b8ff;background:#b67cff22}
+#setup .hub #extras{background:transparent;border:0}
+#setup .hub #extras summary{padding-left:0;font-size:14px;color:var(--muted)}
+#setup .hub details[open]>*:not(summary){display:block;font-weight:450}
+#setup .hub details[open]>[hidden]{display:none!important}
+#setup .hub details[open]>button{border-radius:14px;min-height:44px;background:#2c414a;color:white;font-weight:600}
+#setup #parks #go,#setup #parks #importOpen,#setup #resume{background:var(--action);color:#082e28}
+#nav #navigationCard,#nav #fieldPanel,#nav #floorCard,#nav #xrResumeCard{background:var(--hud);border:1px solid #ffffff25;border-radius:22px;box-shadow:0 6px 24px #0004;backdrop-filter:blur(16px)}
+#nav #mapActions button,#nav header button,#nav #correctionActions button{background:#112029ea;color:var(--ink);border:1px solid #ffffff22;border-radius:13px;font-weight:550}
+#nav #mapActions button{min-height:36px;padding:7px 12px}
+#nav #navigationCard{--tee:#a2f5cd;--basket:#85dfff}
+#nav #next,#nav #floorConfirm:not(:disabled){background:var(--action);color:#092c26;font-weight:700}
+main dialog[open],main #parkEditor[open],main #metrixDialog[open]{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:24px;box-shadow:0 20px 70px #0007;overscroll-behavior:contain}
+main dialog::backdrop{background:#020b11a8;backdrop-filter:blur(6px)}
+main dialog h2{letter-spacing:-.7px;font-size:22px;margin:6px 0 14px}
+main dialog p,main dialog .muted{line-height:1.45;font-size:13px;color:#bed0d7}
+main dialog:not(#mapDialog) button:not([aria-pressed=true]):not(:disabled):not(.active){border-radius:13px;background:#293b44;color:var(--ink);border:1px solid var(--line);font-size:14px;min-height:40px}
+main #parkEditor #parkSave,main #metrixDialog #importMetrix,main #panel #close,main #positionDialog #anchorMap,main #mapDialog #walk,main #fixDialog #fixAim{background:var(--action);color:#0a3128}
+main #parkEditor #parkRemove,main #parkEditor #parkDelete,main #panel #back{color:#ffa798;background:#462f36}
+main #parkEditor #editorMap,main #mapDialog #osm{border-radius:16px}
+main #mapDialog #mapControls button{background:#12232bee;color:white;border:1px solid #ffffff24;border-radius:13px;min-width:42px;min-height:42px}
+main #metrixDialog #findPark,main #metrixDialog input:not([type=file]),main #parkEditor #parkName{background:#0e191f;color:white;border:1px solid #ffffff20;border-radius:14px;padding:13px;font-size:16px}
+main #metrixDialog #results button{font-weight:500;line-height:1.35}
+main #metrixDialog #results{max-height:28dvh}
+#panel summary{padding:14px 0;font-weight:600;color:#b8d7e5}
+#panel details{border-top:1px solid #ffffff22;margin:12px 0}
+#panel label{font-size:14px}
+@media(max-height:700px){#nav #mapActions button{min-height:30px;padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+main #setup[hidden]{display:none!important}
+main #setup{background:radial-gradient(ellipse at 2% 2%,#507bc7,transparent 52%),radial-gradient(ellipse at 110% 55%,#6e3a9c,transparent 55%),radial-gradient(ellipse at 8% 106%,#aa3554,transparent 60%),#111736;padding:clamp(16px,5vw,56px) 12px 40px}
+#setup .hub{max-width:530px;background:linear-gradient(140deg,#17223d94,#100e24ad);border:1px solid #ffffff32;box-shadow:0 24px 60px #08041d52,inset 0 1px #ffffff18;backdrop-filter:blur(26px);border-radius:26px;padding:0 14px 12px;gap:0;overflow:hidden}
+#setup .brand{display:flex;align-items:center;color:white;font-size:18px;letter-spacing:-.7px;padding:18px 0;border-bottom:1px solid #ffffff24;gap:9px}
+.brand i,.disc{display:block;border-radius:50%;transform:rotate(-25deg);background:linear-gradient(160deg,#fff,#a7dcff 18%,#7971fc 49%,#6233df 76%,#eacaff);box-shadow:0 3px #4421ae,0 5px #9f7afd}
+.brand i{width:26px;height:12px}
+#setup .brand a{margin-left:auto;font-size:13px;font-weight:500;letter-spacing:0;color:white;text-decoration:none}
+#setup .hub h1{font-size:27px;margin:21px 2px 15px;letter-spacing:-.9px}
+#setup #playScan{overflow:hidden;background:radial-gradient(ellipse at 96% 0,#ffe273,transparent 42%),radial-gradient(ellipse at 100% 110%,#ff7155,transparent 65%),linear-gradient(122deg,#6939df,#bf31d3 55%,#fe4982);color:white;min-height:174px;padding:22px 16px;font-size:clamp(18px,5.1vw,26px);margin:0 0 17px;border-radius:18px}
+#playScan span,#playScan b,#setup #playScan small{position:relative;z-index:2;display:block}
+#setup #playScan small{color:white;font-size:13px;font-weight:500}
+#playScan b{width:fit-content;background:#255bf1;font-size:14px;letter-spacing:0;padding:11px 17px;border-radius:22px;margin-top:23px}
+.disc{position:absolute;width:44%;aspect-ratio:2.55;right:-6%;top:37%;box-shadow:inset 0 2px 3px white,inset 2px -6px 6px #ffffff66,0 4px #5731ce,0 7px #361076,0 10px #cd90ff,0 22px 22px #57106370}
+.disc:before,.disc:after{content:'';position:absolute;inset:10% 6%;border-radius:50%;border:1px solid #fff9}
+.disc:after{inset:29% 27%;background:linear-gradient(150deg,#fff8,transparent);border:0}
+.orb{position:absolute;right:27%;bottom:11%;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 30% 23%,white,#b7b1ff 22%,#7642db 56%,#43269e);box-shadow:4px 8px 12px #42034244}
+#setup .hub #parks,#setup #newPark,#setup .hub #demoGroup{background:#ffffff0b;border:1px solid #ffffff24;border-radius:0;margin:0;text-align:left;min-height:78px}
+#setup .hub #parks{border-radius:17px 17px 0 0}
+#setup #newPark{border-block:0}
+#setup .hub #demoGroup{border-radius:0 0 17px 17px}
+#setup .hub small{color:#d7d9ec}
+#setup .hub .badge{border-radius:12px;color:#8ce4ff;background:#299fff30}
+#setup #newPark .badge{color:#ffc19b;background:#ff895531}
+#setup #demoGroup .badge{color:#e5baff;background:#c47fff33}
+#setup #extras summary{color:#eeeafa}
+#setup .hub details[open]>button,#setup #parks #go,#setup #parks #importOpen,#setup #resume{background:#3562e6;color:white}
+#setup #resume{margin-bottom:14px}
+.rail{display:none}
+main dialog[open],main #parkEditor[open],main #metrixDialog[open],#nav #navigationCard,#nav #fieldPanel{background:linear-gradient(130deg,#202c4aec,#211b36ed);backdrop-filter:blur(22px);border:1px solid #ffffff32}
+#nav #next:not(.basket-phase),main #panel #close,main #parkEditor #parkSave,main #metrixDialog #importMetrix{background:#3766ef;color:white}
+@media(min-width:850px){
+#setup .hub{max-width:990px;grid-template-columns:215px minmax(0,1fr);padding:0 36px 25px;column-gap:32px}
+#setup .hub>*{grid-column:2}
+#setup .hub .brand{grid-column:1/-1;padding:24px 0}
+#setup .brand a{display:none}
+#setup .hub .rail{grid-column:1;grid-row:2/12;display:flex;flex-direction:column;border-right:1px solid #ffffff20;padding:26px 19px 0 0;gap:6px}
+#setup .hub .rail>*{background:transparent;padding:14px 12px;text-align:left;font-size:15px;color:white;font-weight:500;text-decoration:none;border-radius:12px}
+#setup .hub .rail>*:hover{background:#ffffff17}
+#setup #playScan{padding:30px;font-size:30px}
+#setup .disc{width:38%;right:2%;top:25%}
+}
+.orb{right:39%;bottom:12%}@media(max-width:360px){#setup #playScan{padding-left:12px}.disc{right:-10%}.orb{display:none}}

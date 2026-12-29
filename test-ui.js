@@ -42,7 +42,7 @@ const pressed=id=>els[id].attributes['aria-pressed'];
 const tick=()=>{time+=300;raf()};
 const app=await import('./app.js');await settle();await settle();
 assert.equal(els.start.children.length,18);
-assert.match(text('dataStatus'),/18 лунок · 1861 м · PAR 58/);
+assert.match(text('dataStatus'),/18 отрезков · 1861 м · PAR 58/);
 await click('demo');await settle();tick();
 assert.equal(opened,1);assert.ok(wakes>0);assert.equal(text('holeLabel'),'ТИ 1');assert.equal(text('teeDist'),'8 м');assert.equal(text('basketDist'),'95 м');
 assert.equal(pressed('teeTarget'),'true');assert.equal(pressed('basketTarget'),'false');

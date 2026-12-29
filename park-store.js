@@ -1,4 +1,4 @@
-import {normalize,valid,distance} from './core.js?v=420';
+import {normalize,valid,distance} from './core.js?v=450';
 export const PARK_KEY='dg-parks-v1';
 export const LAYER_KEY='dg-map-layer';
 const ownId=/^(?:custom-[a-zA-Z0-9-]{1,80}|metrix-\d{1,12})$/;
@@ -9,9 +9,9 @@ export function parseMetrixId(input){
  const id=u.pathname.match(/^\/course\/(\d{1,12})\/?$/)?.[1];if(!id||!Number(id))throw Error('Нужна ссылка вида discgolfmetrix.com/course/42807');return String(Number(id));
 }
 export function normalizePark(p){
- if(!p||!ownId.test(p.id)||typeof p.name!=='string'||!p.name.trim()||!Array.isArray(p.holes)||!p.holes.length||p.holes.length>100)throw Error('Некорректный парк (1–100 лунок и название)');
+ if(!p||!ownId.test(p.id)||typeof p.name!=='string'||!p.name.trim()||!Array.isArray(p.holes)||!p.holes.length||p.holes.length>100)throw Error('Некорректный парк (1–100 отрезков и название)');
  const holes=p.holes.map((h,i)=>{
-  if(!h||typeof h!=='object')throw Error('Некорректная лунка');
+  if(!h||typeof h!=='object')throw Error('Некорректная отрезок');
   const tee=valid(h.tee)?h.tee.slice():null,basket=valid(h.basket)?h.basket.slice():null;
   const par=Number(h.par);const n=Number(h.length);let length=tee&&basket?Math.round(distance(tee,basket)):0;
   if(Number.isFinite(n)&&n>0&&n<=10000&&h.lengthSource==='official')length=Math.round(n);
