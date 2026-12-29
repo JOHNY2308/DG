@@ -1,9 +1,9 @@
-import {bearing,distance,valid} from './core.js?v=350';
-import {destinationPoint} from './placement.js?v=350';
-import {project,groundDrag,aimAtScreen,nudge,ray,twistAngle} from './field-geometry.js?v=350';
-import {readPatch,changePoint,writePatch,removePoint,applyPatch} from './field-patches.js?v=350';
-import {heightOf,validHeight,signedHeight} from './positioning.js?v=350';
-import {videoFrame,crop,matchTemplate} from './basket-vision.js?v=350';
+import {bearing,distance,valid} from './core.js?v=360';
+import {destinationPoint} from './placement.js?v=360';
+import {project,groundDrag,aimAtScreen,nudge,ray,twistAngle} from './field-geometry.js?v=360';
+import {readPatch,changePoint,writePatch,removePoint,applyPatch} from './field-patches.js?v=360';
+import {heightOf,validHeight,signedHeight} from './positioning.js?v=360';
+import {videoFrame,crop,matchTemplate} from './basket-vision.js?v=360';
 export function initFieldEditor({state,onCommit,onExit=()=>{},exportPatch,openMap,openPro,openNorth=()=>{},openPosition=()=>{},rotateNorth=()=>{},finishRotation=()=>{}}){
  const $=id=>document.getElementById(id),canvas=$('fieldCanvas'),g=canvas.getContext('2d');
  let active=false,number=null,kind='basket',draft=null,draftHeight=null,anchor=null,drag=null,cam=null,markers=[],template=null,suggestion=null,paintAt=0,renderOrigin=null,solo=false,fine=false;
@@ -116,6 +116,7 @@ export function initFieldEditor({state,onCommit,onExit=()=>{},exportPatch,openMa
  for(const [id,delta] of [['fieldStepLeft',-90],['fieldStepRight',90],['fieldStepNear',180],['fieldStepFar',0]])$(id).onclick=()=>{if(valid(origin())&&valid(point()))setDraft(nudge(point(),(cam?ray(cam,cam.cx,cam.cy).az:bearing(origin(),point()))+delta,fine?.25:1))};
  $('fieldConfirmPoint').onclick=save;$('fieldCancelPoint').onclick=()=>{clearPending();msg('Предпросмотр отменён')};$('fieldUndoPoint').onclick=undo;$('fieldClose').onclick=()=>close();$('fieldExport').onclick=()=>exportPatch();$('fieldMap').onclick=openMap;$('fieldPro').onclick=openPro;
  for(const [id,key] of [['fieldAllTees','allTees'],['fieldAllBaskets','allBaskets'],['fieldTeeBeams','teeBeams'],['fieldBasketBeams','basketBeams']]){$(id).checked=layers[key];$(id).onchange=()=>layers[key]=$(id).checked}
+ const aimHeight=$('fieldAimHeight');if(aimHeight)aimHeight.onclick=()=>{if(!cam||!valid(origin())||!valid(point()))return;const r=distance(origin(),point()),v=ray(cam,cam.cx,cam.cy);if(v.horizontal<.05)return;const h=cam.height+r*v.up/v.horizontal-(kind==='basket'?1.15:0);if(validHeight(h)){setHeight(h);msg('Высота по прицелу · дальность сохранена. Подтвердите точку.')}else msg('Недопустимая высота')};
  $('fieldHeightDown').onclick=()=>setHeight(z()-.1);$('fieldHeightUp').onclick=()=>setHeight(z()+.1);$('fieldHeight').onchange=()=>{const v=Number($('fieldHeight').value);if($('fieldHeight').value!==''&&validHeight(v))setHeight(v);else{msg('Допустимая высота −300…+300 м');sync()}};
  $('fieldLockRange').checked=false; $('fieldFine').onclick=()=>{fine=!fine;$('fieldFine').textContent=fine?'Шаг: 25 см':'Шаг: 1 м';$('fieldFine').setAttribute('aria-pressed',String(fine))};$('fieldNorth').onclick=openNorth;$('fieldPosition').onclick=openPosition;
  $('fieldSample').onclick=()=>{try{if(state().mode!=='lite'||!cam)throw Error('Образец доступен только в AR Lite с камерой');const img=videoFrame($('camera'),cam.w,cam.h),w=16,h=20;template=crop(img,(img.width-w)/2,(img.height-h)/2,w,h);if(!template)throw Error('Не удалось получить образец');msg('Образец центра кадра захвачен. Наведите камеру и нажмите «Найти похожую».')}catch(e){msg(e.message)}};

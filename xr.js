@@ -1,12 +1,12 @@
-import {WorldAnchor,motionCheck} from './world-anchor.js?v=350';
-import {Telemetry} from './telemetry.js?v=350';
-import {heightOf,elevationDatum} from './positioning.js?v=350';
-import {updateGround,updateHeading,groundConfidence} from './terrain.js?v=350';
-import {distance,bearing} from './core.js?v=350';
-import {worldVector,geoVector} from './spatial.js?v=350';
-import {FloorScanner,isFloorCandidate} from './floor-scan.js?v=350';
-import {makeTeeAnchor,anchoredPosition} from './placement.js?v=350';
-import {validateFloorMemory,captureFloorMemory,restoreFloorEstimate,compareFloorEstimate} from './floor-memory.js?v=350';
+import {WorldAnchor,motionCheck} from './world-anchor.js?v=360';
+import {Telemetry} from './telemetry.js?v=360';
+import {heightOf,elevationDatum} from './positioning.js?v=360';
+import {updateGround,updateHeading,groundConfidence} from './terrain.js?v=360';
+import {distance,bearing} from './core.js?v=360';
+import {worldVector,geoVector} from './spatial.js?v=360';
+import {FloorScanner,isFloorCandidate} from './floor-scan.js?v=360';
+import {makeTeeAnchor,anchoredPosition} from './placement.js?v=360';
+import {validateFloorMemory,captureFloorMemory,restoreFloorEstimate,compareFloorEstimate} from './floor-memory.js?v=360';
 export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rememberFloor=()=>{},beginDemo,state,movePhysical,alignLocal,reportHeading,placeLocalTee=()=>null,fieldFrame=()=>{},navFrame=()=>{},reportTracking=()=>{},reportElevation=()=>{},loadThree=()=>import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js')}){
  const $=id=>document.getElementById(id), start=$('xrStart'), nav=$('xrNav'), status=$('xrStatus'), resumeButton=$('resumeXR'), tools=$('xrTools'), hint=$('xrHint'), diag=$('xrDiag');
  let T,supported=false;try{supported=!!navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar');if(supported)T=await loadThree()}catch(e){status.textContent=e.message}
@@ -147,7 +147,7 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
  const acceptFloor=()=>{
   if(!lastViewer||performance.now()-lastViewerAt>500){scanner.loseTracking();setScanUI(scanner.snapshot(),null,true);reticle.visible=false;return}
   const point=scanner.confirm();if(!point)return;
-  floor=confirmedFloor=point.y;groundPoint=[point.x,point.z];groundSamples=[];setFloorMode('manual');const memory=captureFloorMemory(lastViewer.p.y,point.y,lastBrowserFloor);rememberFloor(memory);const st=state();if(datum===null||st.positionMode!=='local')datum=elevationDatum(floor,st.playerElevation??0);
+  floor=confirmedFloor=point.y;groundPoint=[point.x,point.z];groundSamples=[];setFloorMode('manual');const memory=captureFloorMemory(lastViewer.p.y,point.y,lastBrowserFloor);rememberFloor(memory);const st=state();datum=elevationDatum(floor,st.playerElevation??0);
   if(offset===null)offset=(lastGoodYaw??lastViewer.yaw)-(st.heading??0);
   previous=[lastViewer.p.x,lastViewer.p.z];reportHeading?.((lastViewer.yaw-offset+720)%360);
   const autoPlace=!resuming&&!initialized&&st.demo&&st.simMode==='local'&&st.localPristine;
@@ -166,23 +166,9 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
  const applyRestoredFloor=(p,yaw,browserY)=>{
   const estimate=restoreFloorEstimate(restorePending,p.y,browserY);restorePending=null;if(!estimate)return false;
   floor=estimate.y;confirmedFloor=null;groundPoint=null;groundSamples=[];restoreMethod=estimate.method;setFloorMode('restored');scanner.reset();
-  const st=state();if(datum===null||st.positionMode!=='local')datum=elevationDatum(floor,st.playerElevation??0);if(offset===null)offset=(lastGoodYaw??yaw)-(st.heading??0);
+  const st=state();datum=elevationDatum(floor,st.playerElevation??0);if(offset===null)offset=(lastGoodYaw??yaw)-(st.heading??0);
   previous=[p.x,p.z];initialized=true;pendingPlacement=false;scanPanel.hidden=true;confirmBtn.disabled=true;document.body.classList.remove('floor-scanning');
   setText(hint,'↻ Высота восстановлена · оценка');syncPlacementUI(st);return true;
- };
- const refineRestoredFloor=(sample,p,time)=>{
-  if(floorMode!=='restored')return;
-  const snap=scanner.ingest(sample,p,time);
-  if(snap.stage!=='ready'||!snap.point)return;
-  const result=compareFloorEstimate(floor,snap.point.y);
-  if(result?.compatible){
-   const point=scanner.confirm();floor=confirmedFloor=point.y;groundPoint=[point.x,point.z];groundSamples=[];setFloorMode('auto');mismatch=null;
-   markerUntil=performance.now()+3500;confirmedAt=performance.now();setText(hint,'↻ Пол уточнён по камере · авто');
-  }else{
-   // Do not jump to a different plane (e.g. a table). Keep prediction until an
-   // explicit new confirmation or a compatible stable hit arrives.
-   mismatch=result?.delta??null;mismatchUntil=performance.now()+6000;scanner.reset();
-  }
  };
  $('xrAlign').onclick=()=>{manualAlign=true;$('panel').close()};
  $('xrReset').onclick=startScan;$('xrResetSettings').onclick=()=>{$('panel').close();startScan()};
@@ -225,23 +211,15 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
    if(time-lastUI>400){lastUI=time;setText(diag,'XR '+frames+' · попадания '+hits+' · '+snap.stage)}
    renderer.render(scene,camera);return;
   }
-  refineRestoredFloor(sample,p,time);reportTracking('tracking');
+  reportTracking('tracking');
   // A new manual anchor defines the coordinate of the next valid viewer pose,
   // not a displacement from the previous GPS or an earlier XR position.
   if(st.anchorRevision!==lastAnchorRevision){lastAnchorRevision=st.anchorRevision;previous=[p.x,p.z];localAnchor=null;localGroundSamples=[];
-   if(st.positionMode==='local'){const level=sample&&Math.hypot(sample.x-p.x,sample.z-p.z)<1.5?sample.y:floor;
+   if(st.positionMode==='local'){const level=floor;
     datum=elevationDatum(level,st.playerElevation??0);floor=level;confirmedFloor=level;
    }else datum=elevationDatum(floor,st.playerElevation??0);
   }
   if(datum===null)datum=elevationDatum(floor,st.playerElevation??0);
-  // Current terrain is estimated from stable nearby hit tests. Keep the park
-  // datum fixed even when walking over a slope. Never infer elevation from
-  // vertical phone motion alone.
-  if(st.positionMode==='local'&&!st.localNeedsAnchor&&sample&&Math.hypot(sample.x-p.x,sample.z-p.z)<1.5&&p.y-sample.y>.45&&p.y-sample.y<2.6){
-    localGroundSamples.push(sample.y);if(localGroundSamples.length>10)localGroundSamples.shift();
-    if(localGroundSamples.length===10){const sorted=[...localGroundSamples].sort((a,b)=>a-b);if(sorted[9]-sorted[0]<.14){floor=sorted[4];reportElevation(floor-datum,true);}}
-  }else localGroundSamples=[];
-
   if(st.northCommand&&st.northCommand.id!==lastNorthSerial&&horizontal>.45){
    lastNorthSerial=st.northCommand.id;localAnchor=null;previous=[p.x,p.z];
    if(st.northCommand.auto){if(good)offset=yaw-st.heading;else manualAlign=true}
@@ -249,12 +227,6 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
    if(offset!==null)reportHeading?.((yaw-offset+720)%360);
   }else if(good&&manualAlign){offset=yaw-st.heading;manualAlign=false;previous=[p.x,p.z]}
   // North is fixed until an explicit alignment command.
-  // Maintain the confirmed height; permit only small, stable local refinement
-  // near that same height. A different surface needs explicit confirmation.
-  if(sample&&!st.demo&&confirmedFloor!==null&&Math.abs(sample.y-confirmedFloor)<=.10&&Math.hypot(sample.x-p.x,sample.z-p.z)<3){
-   groundSamples.push(sample.y);if(groundSamples.length>15)groundSamples.shift();
-   if(groundSamples.length>=10){const sorted=[...groundSamples].sort((a,b)=>a-b);if(sorted.at(-1)-sorted[0]<.07){floor=updateGround(floor,sorted[Math.floor(sorted.length/2)],dt);groundPoint=[sample.x,sample.z]}}
-  }else groundSamples=[];
   const revision=JSON.stringify([st.anchorRevision,st.northCommand?.id,st.simRevision,st.localEpoch,offset]);
   if(worldKey!==revision){world.reset();worldKey=revision;blocked=false;previous=[p.x,p.z]}
   if(!world.origin&&st.position&&offset!==null)world.bind(st.position,p,offset);
@@ -263,15 +235,16 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
   if(blocked){reportTracking('lost');hideNavigation();navFrame(null);fieldFrame(null);setText(hint,'Скачок XR · уточните север или положение');renderer.render(scene,camera);return}
   if(previous&&world.origin&&!st.localNeedsAnchor){const [az,m]=geoVector(p.x-previous[0],p.z-previous[1],offset);if(m>.001)movePhysical(az,m)}
   previous=[p.x,p.z];const now=state(),h=now.hole;const ready=!!(world.origin&&now.position&&h&&!(now.positionMode==='local'&&now.localNeedsAnchor));
-  telemetry.add(time,{camera:{x:p.x,y:p.y,z:p.z},quaternion:{x:q.x,y:q.y,z:q.z,w:q.w},yaw,offset,heading:st.heading,gps:st.rawGPS,position:now.position,motion:motion.m,floor,datum,targets:ready&&h.tee&&h.basket?{tee:world.project(h.tee),basket:world.project(h.basket)}:null});
+  const logFrame={camera:{x:p.x,y:p.y,z:p.z},quaternion:{x:q.x,y:q.y,z:q.z,w:q.w},yaw,offset,heading:st.heading,gps:st.rawGPS,position:now.position,motion:motion.m,floor,datum,targets:ready&&h.tee&&h.basket?{tee:world.project(h.tee),basket:world.project(h.basket)}:null,surface:sample?{x:sample.x,y:sample.y,z:sample.z}:null,pitch:Math.asin(Math.max(-1,Math.min(1,dir.y)))*180/Math.PI,floorMode};
   syncPlacementUI(now);hideNavigation();if(floorMode==='restored')reticle.visible=false;else drawMarker(scanner.snapshot(),performance.now());
- const modelDatum=now.positionMode==='local'||Number.isFinite(h?.teeHeight)||Number.isFinite(h?.basketHeight)?(datum??floor):floor;
- if(now.fieldMode){navFrame(null);renderFieldWorld(fieldFrame(ready?pose:null,offset,modelDatum),p,offset,modelDatum);renderer.render(scene,camera);return;}
+ const modelDatum=datum??floor;
+ if(now.fieldMode){navFrame(null);renderFieldWorld(fieldFrame(ready?pose:null,offset,modelDatum),p,offset,modelDatum);telemetry.add(time,{...logFrame,rendered: [...fieldWorld.children].filter(o=>o.visible).map(o=>({name:o.name,x:o.position.x,y:o.position.y,z:o.position.z}))});renderer.render(scene,camera);return;}
  navFrame(ready?pose:null,offset,modelDatum);
  if(ready){const dest=now.phase?h.basket:h.tee,d=distance(now.position,dest),az=bearing(now.position,dest);const place=(obj,point,k)=>{const [x,z]=world.project(point);obj.position.set(x,modelDatum+heightOf(h,k),z);return Math.hypot(x-p.x,z-p.z)};let td=place(group,h.tee,'tee');const bd=place(basket,h.basket,'basket'),locked=anchoredPosition(localAnchor,now,modelDatum+heightOf(h,'tee'));
  if(locked){group.position.set(locked.x,locked.y,locked.z);td=Math.hypot(locked.x-p.x,locked.z-p.z)}
  group.visible=td<150;pad.visible=true;beam.visible=!now.phase;beam.position.z=-1.35;group.rotation.y=-(bearing(h.tee,h.basket)+offset)*Math.PI/180;basket.visible=bd<150;blueBeam.position.copy(basket.position);blueBeam.visible=!!now.phase&&bd<150;for(const [obj,m] of [[beam,td],[blueBeam,bd]]){scaleBeam(obj,m)}const k=[h.number,h.par,h.length].join(':');if(k!==key){key=k;paintTeeLabel(g,tex,h)}arrows.forEach((a,i)=>{const m=2+i*2;a.visible=d>m+1;const [ax,az2]=worldVector(az,m,offset);a.position.set(p.x+ax,floor+.04,p.z+az2);a.rotation.y=-(az+offset)*Math.PI/180;a.material.color.setHex(now.phase?0x50e5ff:0xcaff58)})}
 
+ telemetry.add(time,{...logFrame,rendered:ready?{tee:{x:group.position.x,y:group.position.y,z:group.position.z},basket:{x:basket.position.x,y:basket.position.y,z:basket.position.z}}:null});
  if(time-lastUI>400){
    lastUI=time;const dest=now.hole&&(now.phase?now.hole.basket:now.hole.tee);
    const dv=dest&&now.position?worldVector(bearing(now.position,dest),distance(now.position,dest),offset??0):null;

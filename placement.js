@@ -1,4 +1,4 @@
-import {geoVector,worldVector} from './spatial.js?v=350';
+import {geoVector,worldVector} from './spatial.js?v=360';
 
 // Inverse of the haversine/bearing calculation, using the same sphere.
 export function destinationPoint(p,az,meters){

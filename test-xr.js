@@ -95,6 +95,7 @@ const oldHole=hole,oldPosition=position,oldViewer={...viewerPosition},oldMoves=m
 demoMode=false;positionMode='local';anchorRevision++;playerElevation=1;position=[...hole.tee];
 hole={...hole,teeHeight:1,basketHeight:3};frame([hit(0,0,-1)]);
 assert.ok(Math.abs(obj('tee').position.y)<.001);assert.ok(Math.abs(obj('basket').position.y-2)<.001);
+for(let i=0;i<20;i++)frame([hit(.5,0,-1)]);assert.ok(Math.abs(obj('basket').position.y-2)<.001,'walking surface cannot move basket');assert.ok(Math.abs(obj('tee').position.y)<.001);
 viewerPosition={...viewerPosition,z:viewerPosition.z-.5};frame([]);assert.ok(Math.abs(distance(oldHole.tee,position)-.5)<.001);assert.equal(trackStatus,'tracking');
 const frozen=position.slice();frame([],false);assert.equal(localNeedsAnchor,true);viewerPosition={...viewerPosition,z:viewerPosition.z-.4};frame([]);assert.deepEqual(position,frozen);assert.equal(obj('tee').visible,false);
 localNeedsAnchor=false;anchorRevision++;position=[...hole.basket];playerElevation=3;frame([hit(0,0,-1)]);assert.deepEqual(position,hole.basket);assert.equal(obj('basket').position.y,0);
@@ -159,7 +160,7 @@ assert.equal(obj('floorMarker').visible,false);assert.equal(els.teeOnFloor.hidde
 for(let i=0;i<8;i++)frame([hit(predicted+.45,3,-3.5)]);
 assert.ok(Math.abs(obj('tee').position.y-predicted)<1e-8);assert.equal(els.xrHint.dataset.floor,'restored');
 frame([]);for(let i=0;i<8;i++)frame([hit(predicted+.08,3,-3.5)]);
-assert.equal(els.xrHint.dataset.floor,'auto');assert.ok(Math.abs(obj('tee').position.y-(predicted+.08))<1e-8);assert.equal(obj('floorMarker').visible,true);assert.equal(obj('floorMarker').children[1].material.color.hex,0x50e5ff);
+assert.equal(els.xrHint.dataset.floor,'restored');assert.ok(Math.abs(obj('tee').position.y-predicted)<1e-8,'stable nearby hits cannot move locked floor');
 assert.equal(memoryWrites,writeBefore,'auto refinement must not overwrite manually confirmed memory');assert.equal(placements,placeBefore);assert.equal(aligns,alignBeforeFast);
 await xrSession.end();mode='pro-paused';withBrowserFloor=false;viewerPosition={x:0,y:0,z:0};
 await els.resumeXR.onclick();renderer=lastRenderer;frame([]);

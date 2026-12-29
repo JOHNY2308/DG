@@ -1,5 +1,5 @@
-import {valid,distance} from './core.js?v=350';
-import {destinationPoint} from './placement.js?v=350';
+import {valid,distance} from './core.js?v=360';
+import {destinationPoint} from './placement.js?v=360';
 export const heightOf=(h,k)=>Number.isFinite(h?.[k+'Height'])?h[k+'Height']:0;
 export const validHeight=z=>Number.isFinite(z)&&Math.abs(z)<=300;
 export const signedHeight=z=>(z>=0?'+':'')+z.toFixed(2)+' м';
