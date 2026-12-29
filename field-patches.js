@@ -1,4 +1,4 @@
-import {valid,distance} from './core.js?v=320';
+import {valid,distance} from './core.js?v=330';
 export const PATCH_KEY='dg-coordinate-patches-v1';
 export const layoutKey=id=>/^\d+$/.test(String(id))?'metrix-'+id:String(id);
 const same=(a,b)=>valid(a)&&valid(b)&&distance(a,b)<.5;
@@ -21,7 +21,7 @@ export function changePoint(patch,base,number,kind,to){
  if(!valid(to)||!kinds.includes(kind))throw Error('Неверная координата');
  const matches=base.filter(h=>String(h.number)===String(number));if(matches.length!==1||!valid(matches[0][kind]))throw Error('Исходные координаты недоступны или номер повторяется');
  const from=matches[0][kind],key=token(number,kind),changes=patch.changes.filter(c=>token(c.number,c.kind)!==key);
- if(!same(from,to))changes.push({number:String(number),kind,from:from.slice(),to:to.slice()});
+ if(distance(from,to)>.005)changes.push({number:String(number),kind,from:from.slice(),to:to.slice()});
  return parse({...patch,changes,updatedAt:Date.now()});
 }
 export function mergePatch(current,incoming){const p=parse(incoming);if(p.layout!==current.layout)throw Error('Патч относится к другому лейауту');const map=new Map(current.changes.map(c=>[token(c.number,c.kind),c]));for(const c of p.changes)map.set(token(c.number,c.kind),c);return parse({...current,changes:[...map.values()],updatedAt:Date.now()})}

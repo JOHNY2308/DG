@@ -1,6 +1,6 @@
-import {bearing,distance,valid} from './core.js?v=320';
-import {destinationPoint} from './placement.js?v=320';
-import {wrap} from './sensors.js?v=320';
+import {bearing,distance,valid} from './core.js?v=330';
+import {destinationPoint} from './placement.js?v=330';
+import {wrap} from './sensors.js?v=330';
 const rad=Math.PI/180,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 // Camera coordinates: right, up, forward. Orientation in ENU; projection
 // intrinsics are from the XR view, or explicitly approximate for AR Lite.
@@ -29,3 +29,18 @@ export function moveByScreen(cam,origin,initial,start,end,{rangeLock=true}={}){
 }
 export function aimAtScreen(cam,origin,initial,x,y){return destinationPoint(origin,ray(cam,x,y).az,distance(origin,initial))}
 export const nudge=(p,az,m)=>destinationPoint(p,az,m);
+
+// Ground translation: one CSS-pixel scale irrespective of target range.
+// Up means away from camera, down towards it. Total displacement is bounded.
+export function groundDrag(cam,origin,initial,start,end,{fine=false,rangeLock=false}={}){
+ const heading=ray(cam,cam.cx,cam.cy).az,scale=fine?160:40;
+ let right=(end.x-start.x)/scale,forward=(start.y-end.y)/scale;
+ const max=fine?2:8,m=Math.hypot(right,forward);if(m>max){right*=max/m;forward*=max/m}
+ const next=destinationPoint(initial,heading+Math.atan2(right,forward)/rad,Math.hypot(right,forward));
+ return rangeLock?destinationPoint(origin,bearing(origin,next),distance(origin,initial)):next;
+}
+export function twistAngle(a,b){return wrap(Math.atan2(b.dy,b.dx)/rad-Math.atan2(a.dy,a.dx)/rad)}
+export function hitTarget(items,x,y){
+ const seg=(a,b)=>{if(!a||!b)return Infinity;const dx=b.x-a.x,dy=b.y-a.y,t=clamp(((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(x-a.x-t*dx,y-a.y-t*dy)};
+ return items.map(i=>({...i,d:Math.min(i.point?Math.hypot(x-i.point.x,y-i.point.y):Infinity,seg(i.base,i.top))})).filter(i=>i.d<=Math.max(28,i.radius??0)).sort((a,b)=>a.d-b.d)[0]??null;
+}

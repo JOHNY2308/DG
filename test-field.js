@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {normalize,distance,bearing} from './core.js';
 import {destinationPoint} from './placement.js';
 import {readPatch,writePatch,changePoint,applyPatch,importPatch,layoutKey,removePoint,mergePatch} from './field-patches.js';
-import {liteCamera,xrCamera,project,ray,moveByScreen,aimAtScreen} from './field-geometry.js';
+import {liteCamera,xrCamera,project,ray,moveByScreen,aimAtScreen,groundDrag,twistAngle,hitTarget} from './field-geometry.js';
 import {crop,matchTemplate} from './basket-vision.js';
 const orig=normalize(JSON.parse(readFileSync('courses/42807.json','utf8'))),base=structuredClone(orig),h=base[0],o=h.tee,r=distance(o,h.basket),az=bearing(o,h.basket);
 const storage=new Map(),mock={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)};
@@ -26,3 +26,6 @@ const image={width:64,height:64,pixels:new Float32Array(4096)};let seed=9;for(le
 const template=crop(image,24,16,12,16),match=matchTemplate(image,template);assert.ok(match);assert.equal(match.x,24);assert.equal(match.y,16);assert.ok(match.score>.99);
 const uniform={width:12,height:16,pixels:new Float32Array(192).fill(100)};assert.equal(matchTemplate(image,uniform),null);
 console.log('Field: angular drag preserves distance, unlocked range, XR projection inverse, no source mutation, patch merge/import, conflict skip, invalid coordinate guard, local template match OK');
+
+for(const range of [5,100,6000]){const p=destinationPoint(o,0,range),camera=liteCamera(0,0,400,800);const x=groundDrag(camera,o,p,{x:0,y:0},{x:40,y:-40});assert.ok(Math.abs(distance(p,x)-Math.sqrt(2))<.01);const fine=groundDrag(camera,o,p,{x:0,y:0},{x:40,y:0},{fine:true});assert.ok(Math.abs(distance(p,fine)-.25)<.01);const huge=groundDrag(camera,o,p,{x:0,y:0},{x:5000,y:5000});assert.ok(distance(p,huge)<8.01)}
+assert.equal(twistAngle({dx:10,dy:0},{dx:0,dy:10}),90);assert.equal(hitTarget([{kind:'tee',base:{x:10,y:100},top:{x:10,y:10}}],12,20).kind,'tee');assert.equal(hitTarget([],0,0),null);console.log('Ground drag: 5 m, 100 m, 6 km targets move by same meter scale, fine 25 cm, max 8 m/gesture, twist, pillar hit OK');

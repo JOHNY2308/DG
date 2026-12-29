@@ -219,3 +219,26 @@ body.pro-paused #camera,body.pro-paused #ar{visibility:hidden!important}
 #fieldUseMatch{width:100%;margin-top:5px!important}
 @media(max-height:650px){#fieldPanel{max-height:51dvh}}
 #fieldSolo[aria-pressed=true]{background:#50e5ff;color:#142127;font-weight:700}
+
+/* 3.3 quick corrections and safe ground drag */
+#navTouch{position:absolute;inset:0;width:100%;height:100%;pointer-events:auto;touch-action:none;z-index:0;object-fit:fill}
+#nav header,#nav footer,#nav #xrTools,#nav #cameraRetryInline{z-index:3}
+.field-editing #navTouch,.floor-scanning #navTouch,.pro-paused #navTouch,#nav:has(dialog[open]) #navTouch{pointer-events:none;visibility:hidden}
+#correctionActions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#correctionActions button{min-width:0;padding:7px 5px;border-radius:10px;font-size:11px;min-height:32px;line-height:1.2}
+#correctionActions #correctTee{color:var(--tee)}
+#correctionActions #correctBasket{color:var(--basket)}
+#fieldFine[aria-pressed=true]{background:#caff58;color:#142127}
+#fieldNudges button{font-size:19px;padding:4px;min-height:34px}
+#northDialog{max-height:90dvh;overflow:auto}
+#northDialog progress{width:100%}
+#northDialog input{background:#263f4c;color:white;border:1px solid #ffffff44;border-radius:8px;padding:8px;font:inherit}
+#northDialog .fieldRow button{flex:1}
+
+#mapActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:calc(100% - 96px);gap:4px}
+#mapActions button{padding:7px 8px;white-space:normal;line-height:1.2}
+body #northDialog[open]{position:fixed;inset:auto 0 max(6px,env(safe-area-inset-bottom));margin:0 auto;max-height:59dvh;box-shadow:0 5px 24px #0018;z-index:100;overflow:auto}
+#testGuide label{display:block;line-height:1.45;margin:12px 0}
+#testGuide input[type=checkbox]{width:auto;accent-color:#caff58}
+#testNotes{width:100%;font:inherit;border-radius:8px;padding:8px;background:#263f4c;color:white;border:1px solid #fff4}
+#testGuide{overflow:auto;max-height:88dvh}

@@ -110,10 +110,37 @@ const ev=(x,y)=>({pointerId:99,clientX:x,clientY:y,button:0,preventDefault(){}})
 els.fieldCanvas.onpointerdown(ev(50,50));els.fieldCanvas.onpointermove(ev(68,50));els.fieldCanvas.onpointerup(ev(68,50));
 assert.equal(els.fieldConfirmPoint.disabled,false);assert.equal(storage.get('dg-coordinate-patches-v1'),undefined,'unconfirmed preview must never persist');
 click('fieldConfirmPoint');const patches=JSON.parse(storage.get('dg-coordinate-patches-v1'));assert.equal(patches['metrix-42807'].changes.length,1);
-const patch=patches['metrix-42807'].changes[0];assert.equal(patch.kind,'basket');assert.ok(distance(patch.from,patch.to)>5);assert.ok(Math.abs(distance(layout[0].tee,patch.from)-distance(layout[0].tee,patch.to))<.1);
+const patch=patches['metrix-42807'].changes[0];assert.equal(patch.kind,'basket');assert.ok(Math.abs(distance(patch.from,patch.to)-.45)<.01);
 assert.deepEqual(patch.from,layout[0].basket);assert.equal(els.fieldConfirmPoint.disabled,true);
 click('fieldClose');assert.equal(els.fieldPanel.hidden,true);assert.equal(els.nav.hidden,false);click('back');await click('load');await settle();assert.match(text('dataStatus'),/патч 1/);
 console.log('Field editor UI mock: select basket, tee origin, finger drag, confirmation only, shared Metrix patch, return to standard navigation OK');
+
+// Demo: same ground drag and private checkpoint, no shared course patch writes.
+const realPatchBefore=storage.get('dg-coordinate-patches-v1');
+click('demo');await settle();gps({coords:{latitude:55.71,longitude:37.54,accuracy:4}});winHandlers.deviceorientationabsolute({type:'deviceorientationabsolute',alpha:0,beta:90,gamma:0,absolute:true});tick();
+const initialDemo=JSON.parse(tabStorage.get('dg-active-round-v1')).route[0];
+click('correctTee');assert.equal(pressed('fieldTee'),'true');assert.equal(els.fieldPanel.hidden,false);tick();
+els.fieldCanvas.onpointerdown(ev(50,50));els.fieldCanvas.onpointermove(ev(90,10));els.fieldCanvas.onpointerup(ev(90,10));
+assert.equal(els.fieldConfirmPoint.disabled,false);click('fieldConfirmPoint');let demoSaved=JSON.parse(tabStorage.get('dg-active-round-v1'));
+assert.ok(Math.abs(distance(initialDemo.tee,demoSaved.route[0].tee)-Math.sqrt(2))<.01);assert.deepEqual(initialDemo.basket,demoSaved.route[0].basket);assert.equal(storage.get('dg-coordinate-patches-v1'),realPatchBefore);
+click('fieldClose');click('correctBasket');assert.equal(pressed('fieldBasket'),'true');tick();
+click('fieldFine');els.fieldCanvas.onpointerdown(ev(50,50));els.fieldCanvas.onpointermove(ev(90,50));els.fieldCanvas.onpointerup(ev(90,50));click('fieldConfirmPoint');
+demoSaved=JSON.parse(tabStorage.get('dg-active-round-v1'));assert.ok(Math.abs(distance(demoSaved.route[0].basket,initialDemo.basket)-.25)<.01);assert.equal(storage.get('dg-coordinate-patches-v1'),realPatchBefore);
+globalThis.confirm=()=>true;click('fieldUndoPoint');assert.deepEqual(JSON.parse(tabStorage.get('dg-active-round-v1')).route[0].basket,initialDemo.basket);click('fieldClose');click('northOpen');els.northDegrees.value='80';click('northApply');click('northOpen');assert.match(text('northStatus'),/80°.*ручная/);click('northAuto');assert.match(text('northStatus'),/0°/);click('northClose');click('back');globalThis.confirm=()=>false;
+console.log('Demo: direct corrections, bounded ground drag, 25 cm fine step, reset, manual compass and unchanged real patch OK');
+
+// Home preset, long press into edit, twist is a compass operation by itself.
+click('demo');await settle();winHandlers.deviceorientationabsolute({type:'deviceorientationabsolute',alpha:0,beta:90,gamma:0,absolute:true});click('homeTargets');tick();
+assert.equal(text('teeDist'),'2 м');assert.equal(text('basketDist'),'5 м');
+els.navTouch.onpointerdown(ev(50,70));await new Promise(r=>setTimeout(r,580));assert.equal(els.fieldPanel.hidden,false,'long press of visible marker enters editor');tick();
+const fingerprint=JSON.stringify(JSON.parse(tabStorage.get('dg-active-round-v1')).route);
+const finger=(id,x,y)=>({...ev(x,y),pointerId:id});
+els.fieldCanvas.onpointerdown(finger(1,30,40));els.fieldCanvas.onpointerdown(finger(2,70,40));els.fieldCanvas.onpointermove(finger(2,70,50));els.fieldCanvas.onpointerup(finger(2,70,50));els.fieldCanvas.onpointerup(finger(1,30,40));
+assert.equal(JSON.stringify(JSON.parse(tabStorage.get('dg-active-round-v1')).route),fingerprint,'twist does not alter coordinates');assert.match(text('northStatus'),/ручная/);assert.equal(els.fieldConfirmPoint.disabled,true);
+click('fieldClose');click('northOpen');click('northScan');
+for(let i=0;i<8;i++)winHandlers.deviceorientationabsolute({type:'deviceorientationabsolute',alpha:(360-(i*45+22.5))%360,beta:90,gamma:0,absolute:true});
+assert.equal(els.northProgress.value,8);assert.match(text('northQuality'),/Абсолютная точность не подтверждена/);click('northAuto');click('northClose');click('back');
+console.log('Home near targets, long press, two-finger compass twist without coordinate changes, eight compass sectors OK');
 
 // Direct editor/WebXR projection integration: no schematic draw in Pro, and
 // touching the upper part of the actual luminous pillar selects and edits it.
@@ -132,7 +159,7 @@ let scene=editor.render(pro);assert.equal(scene.items.length,4);assert.ok(scene.
 const upper=project(pro,origin,testHoles[1].basket,8*Math.max(1,Math.min(3,65/45)));
 els.fieldCanvas.onpointerdown(ev(upper.x,upper.y));assert.equal(els.fieldHole.value,'2');assert.equal(pressed('fieldBasket'),'true');
 els.fieldCanvas.onpointermove(ev(upper.x+30,upper.y));els.fieldCanvas.onpointerup(ev(upper.x+30,upper.y));
-scene=editor.render(pro);const draft=scene.items.find(x=>x.k==='basket'&&x.number==='2');assert.ok(distance(draft.p,testHoles[1].basket)>5);assert.ok(Math.abs(distance(origin,draft.p)-65)<.1);assert.equal(storage.has('dg-coordinate-patches-v1'),true);
+scene=editor.render(pro);const draft=scene.items.find(x=>x.k==='basket'&&x.number==='2');assert.ok(Math.abs(distance(draft.p,testHoles[1].basket)-.75)<.01);assert.equal(storage.has('dg-coordinate-patches-v1'),true);
 click('fieldSolo');scene=editor.render(pro);assert.equal(scene.items.length,1);assert.equal(scene.items[0].number,'2');assert.ok(scene.items[0].beam);assert.equal(pressed('fieldSolo'),'true');
 click('fieldCancelPoint');scene=editor.render(pro);assert.deepEqual(scene.items[0].p,testHoles[1].basket);click('fieldSolo');assert.equal(editor.render(pro).items.length,4);
 editor.close(true);console.log('AR Pro editor UI: all 3D targets, beam hit selection, drag preview, fixed range, solo, cancel OK');
