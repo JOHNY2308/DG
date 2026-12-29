@@ -1,5 +1,5 @@
-import {valid} from './core.js?v=450';
-import {validateFloorMemory} from './floor-memory.js?v=450';
+import {valid} from './core.js?v=453';
+import {validateFloorMemory} from './floor-memory.js?v=453';
 export const CHECKPOINT_KEY='dg-active-round-v1';
 export function encodeCheckpoint(s,now=Date.now()){
  if(!s.active||!Array.isArray(s.route)||!s.route.length)return null;

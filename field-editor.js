@@ -1,9 +1,9 @@
-import {bearing,distance,valid} from './core.js?v=450';
-import {destinationPoint} from './placement.js?v=450';
-import {project,groundDrag,aimAtScreen,nudge,ray,twistAngle} from './field-geometry.js?v=450';
-import {readPatch,changePoint,writePatch,removePoint,applyPatch} from './field-patches.js?v=450';
-import {heightOf,validHeight,signedHeight} from './positioning.js?v=450';
-import {videoFrame,crop,matchTemplate} from './basket-vision.js?v=450';
+import {bearing,distance,valid} from './core.js?v=453';
+import {destinationPoint} from './placement.js?v=453';
+import {project,groundDrag,aimAtScreen,nudge,ray,twistAngle} from './field-geometry.js?v=453';
+import {readPatch,changePoint,writePatch,removePoint,applyPatch} from './field-patches.js?v=453';
+import {heightOf,validHeight,signedHeight} from './positioning.js?v=453';
+import {videoFrame,crop,matchTemplate} from './basket-vision.js?v=453';
 export function initFieldEditor({state,onCommit,onExit=()=>{},exportPatch,openMap,openPro,openNorth=()=>{},openPosition=()=>{},rotateNorth=()=>{},finishRotation=()=>{}}){
  const $=id=>document.getElementById(id),canvas=$('fieldCanvas'),g=canvas.getContext('2d');
  let active=false,number=null,kind='basket',draft=null,draftHeight=null,anchor=null,drag=null,cam=null,markers=[],template=null,suggestion=null,paintAt=0,renderOrigin=null,solo=false,smartView=false,fine=false;

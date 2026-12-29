@@ -1,19 +1,19 @@
-import {pinch} from './pinch.js?v=450';
+import {pinch} from './pinch.js?v=453';
 var rehearsal=false;
-import {clampPitch,teeVisibility} from './ar-calibration.js?v=450';
-import {fit,calibrate,xy} from './park-calibration.js?v=450';
-import {distance,bearing,normalize,cycle} from './core.js?v=450';
-import {wrap,norm,pose,quaternionPose} from './sensors.js?v=450';
-import {destinationPoint,localTeeFromHit} from './placement.js?v=450';
-import {CHECKPOINT_KEY,encodeCheckpoint,decodeCheckpoint} from './checkpoint.js?v=450';
-import {validateFloorMemory} from './floor-memory.js?v=450';
-import {readParks,complete,LAYER_KEY} from './park-store.js?v=450';
-import {tileURL,credit} from './map-layer.js?v=450';
-import {initParkEditor} from './park-editor.js?v=450';
-import {readPatch,writePatch,applyPatch,importPatch,mergePatch} from './field-patches.js?v=450';
-import {initFieldEditor} from './field-editor.js?v=450';
-import {gpsSample,freshGPS,assessGPS,localStep,heightOf,validHeight,signedHeight} from './positioning.js?v=450';
-import {liteCamera,xrCamera,project,hitTarget} from './field-geometry.js?v=450';
+import {clampPitch,teeVisibility} from './ar-calibration.js?v=453';
+import {fit,calibrate,xy} from './park-calibration.js?v=453';
+import {distance,bearing,normalize,cycle} from './core.js?v=453';
+import {wrap,norm,pose,quaternionPose} from './sensors.js?v=453';
+import {destinationPoint,localTeeFromHit} from './placement.js?v=453';
+import {CHECKPOINT_KEY,encodeCheckpoint,decodeCheckpoint} from './checkpoint.js?v=453';
+import {validateFloorMemory} from './floor-memory.js?v=453';
+import {readParks,complete,LAYER_KEY} from './park-store.js?v=453';
+import {tileURL,credit} from './map-layer.js?v=453';
+import {initParkEditor} from './park-editor.js?v=453';
+import {readPatch,writePatch,applyPatch,importPatch,mergePatch} from './field-patches.js?v=453';
+import {initFieldEditor} from './field-editor.js?v=453';
+import {gpsSample,freshGPS,assessGPS,localStep,heightOf,validHeight,signedHeight} from './positioning.js?v=453';
+import {liteCamera,xrCamera,project,hitTarget} from './field-geometry.js?v=453';
 
 const $=id=>document.getElementById(id), video=$('camera'),canvas=$('ar'),c=canvas.getContext('2d');let active=false,stream,watch,absoluteSensor,heading=null,pitch=0,source='',last=0,rawRelative=null,offset=null,relativeLast=0,accuracy=null,target=90,index=0,phase=0,session=0;let raw='';let xrHeading=null;let localPristine=true,localEpoch=0,virtualMotion={east:0,north:0};let xrRunning=false,simRevision=0,mode='none',xrController=null,trackingActive=false,trackingEpoch=0;
 let realPosition=null,simPosition=null,simMode='local',demoAnchor=null,zoom=17,mapCenter=null;let holes=[],route=[],demo=true,position=null,arrived=false,mapOpen=false,loading=0;
@@ -90,8 +90,10 @@ function wantsLite(){return active&&mode==='lite'&&!document.hidden}
 export function pauseForXR(){northCommand=null;setMode('pro-starting');xrHeading=null;stopCamera('paused');$('cameraStatus').textContent='Камера управляется AR Pro'}
 export function markXRReady(roundId){if(active&&(roundId===undefined||roundId===session)){setMode('pro-active');syncWakeLock()}}
 export function rememberFloor(memory){if(active){floorMemory=validateFloorMemory(memory);saveCheckpoint(true)}}
+$('scanLaunch').checked=localStorage.getItem('dg-scan-launch')==='1'
+$('scanLaunch').onchange=()=>localStorage.setItem('dg-scan-launch',$('scanLaunch').checked?'1':'0')
 function canRestoreFloor(){return !!($('fastFloor').checked&&validateFloorMemory(floorMemory))}
-function resumeFloorMessage(){return canRestoreFloor()?'Высота пола сохранена. Навигация возобновится без обязательного сканирования.':'Сначала понадобится подтвердить пол.'}
+function resumeFloorMessage(){return canRestoreFloor()?'Высота пола сохранена. Навигация возобновится без обязательного сканирования.':$('scanLaunch').checked?'Сначала понадобится подтвердить пол.':'AR Pro откроется без замера пола.'}
 $('fastFloor').checked=localStorage.getItem('dg-fast-floor')!=='0';
 $('fastFloor').onchange=()=>{localStorage.setItem('dg-fast-floor',$('fastFloor').checked?'1':'0');saveCheckpoint(true)};
 export function handleXREnd({reason='interrupted',message='',roundId}={}){
@@ -101,7 +103,7 @@ export function handleXREnd({reason='interrupted',message='',roundId}={}){
  $('resumeDetail').textContent=reason==='error'?'AR Pro не запустилась. '+(message||'Попробуйте ещё раз.'):'Браузер завершил AR-сессию. Ти, цель и прогресс сохранены. '+resumeFloorMessage();
  syncWakeLock();
 }
-function switchToLite(){if(!active)return;setMode('lite');if(wantsLite())camera();syncWakeLock()}
+function switchToLite(){waitingForPro=false;if(!active)return;setMode('lite');if(wantsLite())camera();syncWakeLock()}
 $('resumeLite').onclick=switchToLite;
 $('cameraRetryInline').onclick=()=>camera(true);
 let wakeLock=null,wakePending=false,wakeEpoch=0;
@@ -149,7 +151,7 @@ function commitField(p){
 const field=initFieldEditor({state:()=>({active,demo,route,hole:route[index],mode,position,accuracy,positionMode,playerElevation,elevationKnown,layout:$('layout').value,base:demo?demoBase:baseId===$('layout').value?baseHoles:[]}),onCommit:commitField,exportPatch:downloadPatch,openMap,openPro:()=>$('xrNav').onclick?.(),openNorth,openPosition,rotateNorth:delta=>adjustNorth(delta)});
 function openCorrection(kind,solo=true){if(!active)return false;if(demo)localPristine=false;return field.open(kind,solo)}
 $('correctTee').onclick=()=>openCorrection('tee');$('correctBasket').onclick=()=>openCorrection('basket');
-$('fieldStart').onclick=()=>{begin(false);field.open()};$('fieldOpen').onclick=()=>openCorrection(phase?'basket':'tee',false);$('patchExportSetup').onclick=downloadPatch;$('patchImportSetup').onclick=()=>$('patchFile').click();
+$('fieldStart').onclick=()=>{startPreferred();if(active)field.open()};$('fieldOpen').onclick=()=>openCorrection(phase?'basket':'tee',false);$('patchExportSetup').onclick=downloadPatch;$('patchImportSetup').onclick=()=>$('patchFile').click();
 let calDraft=null,calOriginal=null,calLayout=null;
 function calOpen(){if(demo&&active){alert('Калибровка доступна только для реального парка');return}if(!baseHoles.length||baseId!==$('layout').value){alert('Сначала загрузите парк');return}if(field.isActive()&&!field.close())return;calLayout=baseId;calOriginal=readPatch(calLayout);calDraft=null;$('parkCalApply').disabled=true;const box=$('parkCalControls');box.replaceChildren();for(const c of calOriginal.changes){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=c.source==='manual';i.disabled=c.source==='auto';i.dataset.key=c.number+'|'+c.kind;l.append(i,c.source==='auto'?' Расчёт · ':c.source==='legacy'?' Проверьте · ':' Вручную · ', ' Отрезок '+c.number+' · '+(c.kind==='tee'?'ТИ':'корзина'));box.append(l)}for(const [id,v] of [['Angle',0],['East',0],['North',0],['Scale',1]])$('parkCal'+id).value=v;$('parkCalStatus').textContent='Опор: '+box.querySelectorAll('input:checked').length+' · поворот вокруг первой ТИ исходного парка';openPanel('parkCalDialog')}
 function calControls(){return calOriginal.changes.filter(c=>Array.from($('parkCalControls').querySelectorAll('input')).some(i=>i.checked&&i.dataset.key===c.number+'|'+c.kind))}
@@ -160,10 +162,10 @@ $('parkCalDialog').addEventListener('input',()=>{calDraft=null;$('parkCalApply')
 $('parkCalApply').onclick=()=>{try{if(!calDraft||baseId!==calLayout||JSON.stringify(readPatch(calLayout).changes)!==JSON.stringify(calOriginal.changes))throw Error('Патч изменился, откройте калибровку заново');if(!confirm('Сохранить калибровку парка?'))return;localStorage.setItem('dg-cal-undo-'+calLayout,JSON.stringify(calOriginal));writePatch(calDraft);applyCurrentPatch(calDraft,true);$('parkCalDialog').close()}catch(e){$('parkCalStatus').textContent=e.message}};
 $('parkCalUndo').onclick=()=>{try{const raw=localStorage.getItem('dg-cal-undo-'+calLayout);if(!raw)throw Error('Нет резервной копии');if(!confirm('Восстановить патч до калибровки? Последующие правки также будут отменены.'))return;const p=importPatch(JSON.parse(raw),calLayout);writePatch(p);applyCurrentPatch(p,true);localStorage.removeItem('dg-cal-undo-'+calLayout);$('parkCalDialog').close()}catch(e){$('parkCalStatus').textContent=e.message}};
 $('patchFile').onchange=async e=>{try{const f=e.target.files?.[0];if(!f)return;if(f.size>1000000)throw Error('Файл слишком большой');const p=importPatch(JSON.parse(await f.text()),$('layout').value);if(readPatch($('layout').value).changes.length&&!confirm('Объединить патч с текущими правками? Точки из файла заменят совпадающие локальные.'))return;writePatch(mergePatch(readPatch($('layout').value),p));await load();}catch(err){$('patchStatus').textContent=err.message}finally{e.target.value=''}};
-function options(){ $('start').replaceChildren();holes.forEach((h,i)=>$('start').add(new Option(h.number,i)));$('go').disabled=$('startLocal').disabled=!holes.length;$('fieldStart').disabled=!holes.length; }
+function options(){ $('start').replaceChildren();holes.forEach((h,i)=>$('start').add(new Option(h.number,i)));$('goLite').disabled=$('go').disabled=$('startLocal').disabled=!holes.length;$('fieldStart').disabled=!holes.length; }
 async function load(){const id=$('layout').value,token=++loading;holes=[];baseHoles=[];baseId=null;options();patchStatus();$('dataStatus').textContent='Загрузка '+id;const p=parkById(id);$('editPark').hidden=!p;try{let a;if(p){if(!complete(p))throw Error('Черновик: заполните координаты ТИ и корзин.');a=p.holes}else{let r=await fetch('./courses/'+id+'.json',{cache:'no-store'});if(!r.ok)throw Error('Координаты ещё не синхронизированы. Импортируйте лейаут из Metrix.');a=normalize(await r.json());if(!a.every(h=>h.tee&&h.basket))throw Error('Не все координаты заполнены')}if(token!==loading)return;baseHoles=a;baseId=id;const patched=applyCurrentPatch(undefined,active&&!demo);options();$('dataStatus').textContent=holes.length+' отрезков · '+holes.reduce((s,h)=>s+h.length,0)+' м · PAR '+holes.reduce((s,h)=>s+h.par,0)+(patched?.applied?' · патч '+patched.applied+' т.':'')+(patched?.conflicts.length?' · конфликт патча '+patched.conflicts.length:'');}catch(e){if(token!==loading)return;$('dataStatus').textContent=e.message;}}
 $('load').onclick=load;$('layout').onchange=()=>{try{localStorage.setItem('dg-layout-selected',$('layout').value)}catch{}load()};load();
-$('resume').hidden=!localStorage.getItem('dg15-round');$('resume').onclick=()=>{try{let r=JSON.parse(localStorage.getItem('dg15-round'));if(!r.route?.length)throw Error();if($('layout').value!==r.layout){$('layout').value=r.layout;load()}begin(false,r)}catch{ $('dataStatus').textContent='Не удалось восстановить раунд';}};
+$('resume').hidden=!localStorage.getItem('dg15-round');$('resume').onclick=()=>{try{let r=JSON.parse(localStorage.getItem('dg15-round'));if(!r.route?.length)throw Error();if($('layout').value!==r.layout){$('layout').value=r.layout;load()}startPreferred(r)}catch{ $('dataStatus').textContent='Не удалось восстановить раунд';}};
 $('demo').onclick=()=>begin(true);$('mapButton').onclick=openMap;$('mini').onclick=openMap;
 function announce(t){if($('voice').checked&&'speechSynthesis'in window){let u=new SpeechSynthesisUtterance(t);u.lang='ru-RU';speechSynthesis.speak(u)}}
 let miniKey='';
@@ -219,19 +221,33 @@ async function camera(force=false){
   finally{if(token===cameraEpoch)cameraTask=null}
  })();cameraTask=task;return task;
 }
-$('go').onclick=()=>begin(false);
+$('go').onclick=()=>startPreferred();
+$('goLite').onclick=()=>begin(false);
 $('startLocal').onclick=()=>{
  if(!holes.length||active)return
- begin(false)
+ startPreferred()
  const h=route[index]
  setAnchor(h.tee,heightOf(h,'tee'),Number.isFinite(h.teeHeight)||String(h.number)==='1')
- openPosition()
- $('fixStart').onclick()
+ if(mode==='lite'){openPosition();$('fixStart').onclick()}
 };
-function begin(isDemo,resume,spatial=false){
+let waitingForPro=false
+function launchPreferred(){
+ if(!active)return
+ if(typeof $('xrNav').onclick==='function'&&navigator.xr){$('xrNav').onclick();return}
+ if(navigator.xr&&!xrController){
+  waitingForPro=true;setMode('pro-paused');$('resumeDetail').textContent='Загружаем AR Pro…';return
+ }
+ switchToLite()
+}
+function startPreferred(resume){
+ if(active||(!resume&&!holes.length))return
+ begin(false,resume,true)
+ launchPreferred()
+}
+function begin(isDemo,resume,spatial=false,mapFirst=false){
  if(active||(!isDemo&&!resume&&!holes.length))return;
  const restored=resume?.kind==='active';demo=isDemo;route=resume?.route??(demo?[]:cycle(holes,+$('start').value));active=true;session++;
- mode=spatial?(restored?'pro-paused':'pro-starting'):'lite';xrRunning=mode==='pro-starting';index=resume?.index??0;phase=resume?.phase??0;arrived=false;
+ mode=mapFirst?'map-first':spatial?(restored?'pro-paused':'pro-starting'):'lite';xrRunning=mode==='pro-starting';index=resume?.index??0;phase=resume?.phase??0;arrived=false;
  positionMode=restored&&resume.positionMode==='local'?'local':restored&&resume.positionMode==='gps'?'gps':'auto';rawGPS=lastGoodGPS=null;gpsStreak=0;gpsWhy='Ожидаем GPS';anchorRevision++;localNeedsAnchor=positionMode==='local';xrTrack='none';playerElevation=restored&&validHeight(resume.playerElevation)?resume.playerElevation:0;elevationKnown=!!(restored&&resume.elevationKnown);
  position=restored&&(demo||positionMode==='local')?resume.position:null;simPosition=position;demoAnchor=restored&&demo?position:null;simMode=restored?resume.simMode:'local';
  floorMemory=restored?validateFloorMemory(resume.floorMemory):null;localPristine=restored?resume.localPristine:true;localEpoch=restored?resume.localEpoch:localEpoch;virtualMotion=restored?resume.virtualMotion:{east:0,north:0};zoom=restored?resume.zoom:17;
@@ -255,7 +271,7 @@ refreshPositionUI();
 $('next').classList.toggle('basket-phase',!!phase);set('next',phase?(index+1===route.length?'Завершить раунд ✓':'Следующая ти →'):'Я на ти → к корзине');set('resumeSummary','ТИ '+h.number+' · цель: '+(phase?'корзина':'ти')+' · '+indexLabel());saveCheckpoint();}
 function indexLabel(){return (index+1)+'/'+route.length}
 
-function stop(){rehearsal=false;document.body.classList.remove("training");endVisor();$("fixDialog").close();$("aimOverlay").hidden=true;field.close(true);active=false;session++;clearCheckpoint();$('positionDialog').close();mapPick=false;mapCandidate=null;$('mapPositionPick').hidden=true;$('northDialog').close();$('testGuide').close();navHits=[];cancelHold();xrController?.end('stopped');stopCamera('idle');stopTracking();setMode('none');syncWakeLock();$('panel').close();$('mapDialog').close();$('holeDialog').close();mapOpen=false;$('nav').hidden=true;$('setup').hidden=false;$('resume').hidden=!localStorage.getItem('dg15-round')}
+function stop(){waitingForPro=false;rehearsal=false;document.body.classList.remove("training");endVisor();$("fixDialog").close();$("aimOverlay").hidden=true;field.close(true);active=false;session++;clearCheckpoint();$('positionDialog').close();mapPick=false;mapCandidate=null;$('mapPositionPick').hidden=true;$('northDialog').close();$('testGuide').close();navHits=[];cancelHold();xrController?.end('stopped');stopCamera('idle');stopTracking();setMode('none');syncWakeLock();$('panel').close();$('mapDialog').close();$('holeDialog').close();mapOpen=false;$('nav').hidden=true;$('setup').hidden=false;$('resume').hidden=!localStorage.getItem('dg15-round')}
 $('back').onclick=()=>{if(field.isActive()&&!field.close())return;stop()};
 document.addEventListener('visibilitychange',()=>{
  if(!active)return;
@@ -401,7 +417,9 @@ $('positionGPSReturn').onclick=()=>{if(demo||!freshGPS(rawGPS))return;const gap=
  logAction('Возврат к GPS');positionMode='gps';position=rawGPS.point.slice();lastGoodGPS=rawGPS;localNeedsAnchor=false;anchorRevision++;playerElevation=0;elevationKnown=false;gpsWhy='GPS включён вручную';mapCenter=null;arrived=false;refreshPositionUI();updateNavigation();saveCheckpoint(true);$('positionDialog').close()};
 $('positionAuto').onclick=()=>{if(positionMode==='local'&&!demo){if(!freshGPS(rawGPS)){alert('Свежего GPS нет. Локальная позиция сохранена.');return}const result=assessGPS(rawGPS,null,route);if(!result.ok){alert(result.why+'. Локальная позиция сохранена.');return}if(position&&distance(position,rawGPS.point)>25&&!confirm('Авто GPS отличается. Переключиться?'))return;position=rawGPS.point.slice();lastGoodGPS=rawGPS;playerElevation=0;elevationKnown=false}
  logAction('Авто GPS');positionMode='auto';localNeedsAnchor=false;anchorRevision++;gpsWhy='Фильтрация GPS включена';refreshPositionUI();saveCheckpoint(true);$('positionDialog').close()};
-function trackLocal(status){if(xrTrack===status)return;xrTrack=status;if(positionMode==='local'&&status==='lost')localNeedsAnchor=true;refreshPositionUI()}
+function trackLocal(status){
+ if(rehearsal&&status==='recovered'){localNeedsAnchor=false;status='tracking'}
+ if(xrTrack===status)return;xrTrack=status;if(positionMode==='local'&&status==='lost')localNeedsAnchor=true;refreshPositionUI()}
 function reportLocalElevation(z,known){if(validHeight(z)&&positionMode==='local'&&!localNeedsAnchor&&known){playerElevation=z}}
 let lastMap=0;function frame(){requestAnimationFrame(frame);let w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(devicePixelRatio,2);if(canvas.width!==Math.round(w*r)||canvas.height!==Math.round(h*r)){canvas.width=Math.round(w*r);canvas.height=Math.round(h*r)}c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,h);if(!active)return;if(mode!=='pro-active')navHits=[];if($('northDialog').open)refreshNorth();if(field.isActive()){if(performance.now()-lastMap>250){updateNavigation();mapDraw();if(mapOpen)drawMap();lastMap=performance.now()}if(mode==='lite'){const fresh=heading!==null&&performance.now()-last<2500&&(source!=='Относительный'||demo||manualNorth);field.render(cameraLive()&&fresh&&position?liteCamera(heading,pitch,$('fieldCanvas').clientWidth,$('fieldCanvas').clientHeight,(floorMemory?.cameraHeight??1.5)+playerElevation):null)}else if(mode!=='pro-active')field.render(null);return;}let fresh=(xrRunning&&xrHeading!==null)||heading!==null&&performance.now()-last<2500;let displayHeading=(xrRunning?xrHeading??heading:heading)??0;let color=phase?'#50e5ff':'#cefa59';let hole=route[index],meters=null;if(!hole)return;if(position&&hole.tee){let point=phase?hole.basket:hole.tee;target=bearing(position,point);meters=distance(position,point);if(!arrived&&meters<=(demo?1.5:7)&&(demo||(positionMode==='local'&&!localNeedsAnchor&&mode==='pro-active')||(positionMode!=='local'&&accuracy!==null&&accuracy<=10))){arrived=true;navigator.vibrate?.(150);announce('Вы у цели')}}if(performance.now()-lastMap>250){updateNavigation();mapDraw();lastMap=performance.now();if(mapOpen)drawMap()}refreshPositionUI();$('source').textContent=fresh?source:'Нет датчика';$('raw').textContent=raw;$('notice').textContent=mode==='pro-paused'?'AR Pro приостановлена':mode==='lite'&&!cameraLive()?(cameraState==='starting'?'AR Lite · запуск камеры…':cameraState==='paused'?'AR Lite · камера приостановлена':'AR Lite · включите камеру'):!fresh?'Ожидаем датчики':source==='Относительный'&&!xrRunning&&!manualNorth?'Относительный курс · тест': !position?'GPS не принят · уточните позицию':positionMode==='local'&&localNeedsAnchor?'Перепривяжитесь · позиция заморожена':`${arrived?'Вы у цели · ':''}${phase?'Корзина':'Ти'} ${hole.number} · ${Math.round(meters)} м · PAR ${hole.par} / ${hole.length} м`;let scale=$('scale');scale.textContent='';if(mode==='pro-paused'||(mode==='lite'&&!cameraLive())){$('edgeHint').textContent='';syncModeUI();return}if((!fresh&&!demo)||(!demo&&(!position||(!xrRunning&&source==='Относительный'&&!manualNorth)))){$('edgeHint').textContent='';return;}let d=wrap(target-displayHeading);let sw=scale.clientWidth;for(let i=-4;i<=4;i++){let a=norm(Math.round(displayHeading/15)*15+i*15),x=sw/2+wrap(a-displayHeading)*sw/130;let el=document.createElement('span');el.style.cssText=`position:absolute;left:${x}px;top:6px;transform:translateX(-50%);font-size:10px;text-align:center;`;el.textContent=({0:'N',90:'E',180:'S',270:'W'})[a]??a;let tick=document.createElement('div');tick.style.cssText='height:9px;width:1px;background:white;margin:4px auto';el.append(tick);scale.append(el)}let marker=document.createElement('span');marker.style.cssText='position:absolute;left:50%;bottom:0;color:'+color+';transform:translateX(-50%)';marker.textContent='◆';scale.append(marker);
 if(xrRunning){$('edgeHint').textContent=Math.abs(d)>42?(d>0?'→':'←')+' '+Math.round(meters??0)+' м':'';return;} $('edgeHint').textContent='';if(mode!=='lite'||!cameraLive())return;if(position)drawOtherTarget(hole,displayHeading,w,h);if(Math.abs(d)>42){c.save();c.translate(d>0?w-28:28,h*.48);c.rotate(d>0?Math.PI/2:-Math.PI/2);chevron(0,0,19,color);c.restore();return}let x=w/2+Math.tan(d*Math.PI/180)*w*.65;let horizon=Math.max(h*.25,Math.min(h*.57,h*.40+pitch*h/100));let bottom=Math.min(h*.76,h-125);let base=Math.min(h*.70,horizon+Math.max(28,140/(1+(meters??20)/12)))-Math.max(-h*.4,Math.min(h*.4,(heightOf(hole,phase?'basket':'tee')-playerElevation)*w*.65/Math.max(1,meters??20)));let beamH=Math.min(h*.38,Math.max(90,420/(1+(meters??20)/35)));let top=Math.max(110,base-beamH),bw=Math.max(12,Math.min(50,650/((meters??20)+10)));navHits.push({kind:phase?'basket':'tee',point:{x,y:base},base:{x,y:base},top:{x,y:top},radius:bw+15});let grad=c.createLinearGradient(x-bw,0,x+bw,0);grad.addColorStop(0,'transparent');grad.addColorStop(.5,color+'bb');grad.addColorStop(1,'transparent');c.fillStyle=grad;c.fillRect(x-bw,top,bw*2,base-top);c.strokeStyle=color;c.lineWidth=2;c.shadowColor=color;c.shadowBlur=16;c.beginPath();c.ellipse(x,base,bw*1.3,8,0,0,Math.PI*2);c.stroke();c.shadowBlur=0;if(!phase){let size=Math.max(22,Math.min(w*.38,850/((meters??10)+4)));let y=base+size*.7;c.fillStyle=color+'33';c.strokeStyle=color;c.lineWidth=2;c.beginPath();c.moveTo(x-size*.55,base);c.lineTo(x+size*.55,base);c.lineTo(x+size,y);c.lineTo(x-size,y);c.closePath();c.fill();c.stroke();c.fillStyle=color;c.textAlign='center';c.font=`bold ${Math.max(12,size*.35)}px system-ui`;c.fillText(String(hole.number).padStart(2,'0'),x,base+size*.48)}if((meters??0)>8)for(let i=1;i<=2;i++){let t=i/3;chevron(x+(w/2-x)*t,base+(bottom-base)*t,15+15*t,color)}}
@@ -425,8 +443,19 @@ function openPanel(id){const el=$(id);if(!el.open){if(xrRunning)el.show();else e
 function openMap(){mapOpen=true;mapCenter=mapPick?(position??route[index]?.tee):null;openPanel('mapDialog');drawMap()}$('mapClose').onclick=()=>$('mapDialog').close();$('mapDialog').onclose=()=>{mapOpen=false;mapPick=false;mapCandidate=null;$('mapPositionPick').hidden=true};$('zoomIn').onclick=()=>{zoom=Math.min(19,zoom+1);drawMap()};$('zoomOut').onclick=()=>{zoom=Math.max(3,zoom-1);drawMap()};$('centerMap').onclick=()=>{mapCenter=null;drawMap()};let tileKey='',drag=null;let osm=$('osm');osm.onpointerdown=e=>{if(e.target.closest('button,a'))return;drag=[e.clientX,e.clientY,merc(mapCenter??position??route[index].tee,zoom)];osm.setPointerCapture(e.pointerId)};osm.onpointermove=e=>{if(!drag)return;mapCenter=unmerc([drag[2][0]-e.clientX+drag[0],drag[2][1]-e.clientY+drag[1]],zoom);drawMap()};osm.onpointerup=e=>{if(mapPick&&drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<8){const r=osm.getBoundingClientRect(),c=merc(mapCenter??position??route[index].tee,zoom);mapCandidate=unmerc([c[0]+e.clientX-r.left-osm.clientWidth/2,c[1]+e.clientY-r.top-osm.clientHeight/2],zoom);$('mapPickConfirm').disabled=false;$('mapPickText').textContent='Положение выбрано · подтвердите';drawMap()}drag=null};osm.onpointercancel=()=>drag=null;osm.onwheel=e=>{e.preventDefault();zoom=Math.max(3,Math.min(19,zoom+(e.deltaY<0?1:-1)));drawMap()};
 pinch(osm,()=>({z:zoom,center:merc(mapCenter??position??route[index].tee,zoom)}),(z,c)=>{zoom=z;mapCenter=unmerc(c,z);drawMap()});
 function drawMap(){if(!route.length||!route[index].tee)return;let w=osm.clientWidth,h=osm.clientHeight;if(!w||!h)return;let center=merc(mapCenter??position??route[index].tee,zoom),left=center[0]-w/2,top=center[1]-h/2,tx=Math.floor(left/256),ty=Math.floor(top/256),nx=Math.ceil((left+w)/256),ny=Math.ceil((top+h)/256),key=[mapLayer,zoom,tx,ty,nx,ny].join(':');let tiles=$('tiles');if(key!==tileKey){tileKey=key;tiles.replaceChildren();let n=2**zoom;for(let x=tx;x<nx;x++)for(let y=ty;y<ny;y++){if(y<0||y>=n)continue;let im=new Image();im.src=tileURL(mapLayer,zoom,x,y);im.dataset.x=x;im.dataset.y=y;im.alt='';tiles.append(im)}}for(let im of tiles.children){im.style.left=(+im.dataset.x*256-left)+'px';im.style.top=(+im.dataset.y*256-top)+'px'}let el=$('mapOverlay'),g=el.getContext('2d');el.width=w*2;el.height=h*2;g.scale(2,2);let xy=p=>{let q=merc(p,zoom);return [q[0]-left,q[1]-top]};function dot(p,col,r,label){let [x,y]=xy(p);g.fillStyle=col;g.strokeStyle='#18262d';g.lineWidth=2;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.stroke();if(label){g.fillStyle='#172015';g.font='bold 10px system-ui';g.textAlign='center';g.fillText(label,x,y+3)}}(rehearsal?holes:route).forEach(q=>{let a=xy(q.tee),b=xy(q.basket);g.strokeStyle='#729a27';g.lineWidth=2;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke();dot(q.tee,'#caff58',9,q.number);dot(q.basket,'#50e5ff',5)});if(rawGPS&&positionMode==='local'&&!demo)dot(rawGPS.point,'#f4af45',5);if(position)dot(position,'#2196ff',7);if(mapPick&&mapCandidate)dot(mapCandidate,'#f7f7ff',9);const selected=route[index];dot(selected.tee,'#caff58',12,selected.number);dot(selected.basket,'#50e5ff',9,selected.number);const [x,y]=xy(phase?selected.basket:selected.tee);g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(x,y,16,0,2*Math.PI);g.stroke()}
-import('./xr.js?v=450').then(m=>m.initXR({pauseCamera:pauseForXR,resumeCamera:handleXREnd,onSessionReady:markXRReady,rememberFloor,beginDemo:()=>begin(true,null,true),navFrame:renderNavHits,reportTracking:trackLocal,reportElevation:reportLocalElevation,fieldFrame:(pose,offset,floor)=>{if(field.isActive()){return field.render(pose&&position?xrCamera(pose,offset,floor,$('fieldCanvas').clientWidth,$('fieldCanvas').clientHeight,verticalCalibration):null)}},state:()=>({verticalCalibration,smartTargets,fieldMode:field.isActive(),active,demo,position,positionMode,anchorRevision,simRevision,rawGPS,gpsWhy,xrTrack,playerElevation,elevationKnown,localNeedsAnchor,heading,source,manualNorth,northCommand,fresh:heading!==null&&performance.now()-last<2500,hole:route[index],phase,simMode,localPristine,localEpoch,virtualMotion,mode,roundId:session,floorMemory,fastFloor:$('fastFloor').checked}),placeLocalTee:({viewer,hit,offset})=>{if(!active||!demo||simMode!=='local'||!position||!route[index])return null;const h=localTeeFromHit(position,route[index],viewer,hit,offset);route[index]=h;demoBase=demoBase.map(b=>String(b.number)===String(h.number)?cloneRoute([h])[0]:b);localPristine=false;arrived=false;mapCenter=null;updateNavigation();saveCheckpoint(true);return h},reportHeading:(a)=>{xrHeading=a},movePhysical:(az,m)=>{if(position&&!localNeedsAnchor){localPristine=false;position=localStep(position,az,m);if(demo)simPosition=position;}},alignLocal:()=>{if(demo&&simMode==='local'&&localPristine)makeLocal()}})).then(controller=>{xrController=controller}).catch(e=>{$('xrStatus').textContent=e.message; if(mode==='pro-paused')$('resumeDetail').textContent='AR Pro не загрузилась: '+e.message});
-const BUILD='4.5.0';
+import('./xr.js?v=453').then(m=>m.initXR({pauseCamera:pauseForXR,resumeCamera:handleXREnd,onSessionReady:markXRReady,rememberFloor,beginDemo:()=>begin(true,null,true),navFrame:renderNavHits,reportTracking:trackLocal,reportElevation:reportLocalElevation,fieldFrame:(pose,offset,floor)=>{if(field.isActive()){return field.render(pose&&position?xrCamera(pose,offset,floor,$('fieldCanvas').clientWidth,$('fieldCanvas').clientHeight,verticalCalibration):null)}},state:()=>({scanLaunch:$('scanLaunch').checked,rehearsal,verticalCalibration,smartTargets,fieldMode:field.isActive(),active,demo,position,positionMode,anchorRevision,simRevision,rawGPS,gpsWhy,xrTrack,playerElevation,elevationKnown,localNeedsAnchor,heading,source,manualNorth,northCommand,fresh:heading!==null&&performance.now()-last<2500,hole:route[index],phase,simMode,localPristine,localEpoch,virtualMotion,mode,roundId:session,floorMemory,fastFloor:$('fastFloor').checked}),placeLocalTee:({viewer,hit,offset})=>{if(!active||!demo||simMode!=='local'||!position||!route[index])return null;const h=localTeeFromHit(position,route[index],viewer,hit,offset);route[index]=h;demoBase=demoBase.map(b=>String(b.number)===String(h.number)?cloneRoute([h])[0]:b);localPristine=false;arrived=false;mapCenter=null;updateNavigation();saveCheckpoint(true);return h},reportHeading:(a)=>{xrHeading=a},movePhysical:(az,m)=>{if(position&&!localNeedsAnchor){localPristine=false;position=localStep(position,az,m);if(demo)simPosition=position;}},alignLocal:()=>{if(demo&&simMode==='local'&&localPristine)makeLocal()}})).then(controller=>{
+ xrController=controller
+ const supported=typeof $('xrNav').onclick==='function'
+ $('go').textContent=supported?'Начать · AR Pro':'Начать · AR Lite'
+ $('goLite').hidden=!supported
+ if(waitingForPro&&active){
+  waitingForPro=false
+  if(!supported)switchToLite()
+  else if(navigator.userActivation?.isActive)launchPreferred()
+  else $('resumeDetail').textContent='AR Pro готов. Нажмите «Продолжить AR Pro» для запуска камеры.'
+ }
+}).catch(e=>{xrController={};if(waitingForPro&&active)switchToLite();$('xrStatus').textContent=e.message; if(mode==='pro-paused')$('resumeDetail').textContent='AR Pro не загрузилась: '+e.message});
+const BUILD='4.5.3';
 let refreshing=false;
 async function checkUpdate(manual=false){if(active&&!manual)return;try{const r=await fetch('./version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const v=await r.json();if(v.version!==BUILD){if(manual||confirm('Доступна версия '+v.version+'. Обновить приложение?')){const u=new URL(location.href);u.searchParams.set('v',v.version);u.searchParams.set('t',Date.now());saveCheckpoint(true);location.replace(u.href);}}else if(manual){alert('Установлена актуальная версия '+BUILD)}}catch(e){if(manual)alert('Не удалось проверить обновление: '+e.message)}}
 $('refreshApp').onclick=()=>checkUpdate(true);
@@ -440,9 +469,9 @@ if(document.querySelector?.('.hub')){
   $('playScan').disabled=true
   try{
    $('layout').value='42807';await load()
-   if(baseId!=='42807'||!holes[1])throw Error('Не удалось открыть карту парка')
-   $('start').value='1';rehearsal=true;document.body.classList.add('training')
-   begin(false);route=holes.slice();index=1;setAnchor(holes[0].basket);zoom=16
+   if(baseId!=='42807'||!holes[0]?.tee||!holes[0]?.basket)throw Error('Не удалось открыть карту парка')
+   $('start').value='0';rehearsal=true;document.body.classList.add('training')
+   begin(false,null,false,true);route=holes.slice();index=0;phase=0;setAnchor(holes[0].basket,heightOf(holes[0],'basket'),Number.isFinite(holes[0].basketHeight));zoom=16
    $('walk').hidden=false;openMap()
    const points=holes.flatMap(h=>[h.tee,h.basket])
    mapCenter=[0,1].map(k=>{const a=points.map(p=>p[k]);return (Math.min(...a)+Math.max(...a))/2})
@@ -451,7 +480,10 @@ if(document.querySelector?.('.hub')){
   }catch(e){$('scanError').textContent=e.message}
   finally{$('playScan').disabled=false}
  }
- $('walk').onclick=()=>$('mapDialog').close()
+ const leaveOverview=()=>{if(active&&rehearsal&&mode==='map-first')launchPreferred()}
+ $('walk').onclick=()=>{$('mapDialog').close();leaveOverview()}
+ $('mapClose').onclick=$('walk').onclick
+ $('mapDialog').addEventListener('close',leaveOverview)
  $('mapDialog').addEventListener('close',()=>{$('walk').hidden=true})
  let catalog=[]
  function list(){

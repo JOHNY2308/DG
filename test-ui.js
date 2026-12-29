@@ -40,7 +40,17 @@ const click=id=>els[id].onclick();
 const text=(id)=>els[id].textContent;
 const pressed=id=>els[id].attributes['aria-pressed'];
 const tick=()=>{time+=300;raf()};
+document.querySelector=s=>s==='.hub'?{}:null
 const app=await import('./app.js');await settle();await settle();
+if(process.env.PRO_TEST){
+ navigator.xr={};let launches=0
+ els.xrNav.onclick=()=>{launches++;app.pauseForXR();app.markXRReady()}
+ const path=process.env.PRO_TEST
+ if(path==='qr'){await click('playScan');await settle();assert.equal(opened,0);assert.equal(launches,0);click('walk')}
+ else click(path)
+ await settle();assert.equal(launches,1);assert.equal(opened,0);console.log(path,'Pro only OK');process.exit(0)
+}
+if(process.env.QR_TEST){await click("playScan");await settle();tick();assert.ok(els.mapDialog.open,text("scanError"));click("walk");assert.equal(text("teeLabel"),"ТИ 1");assert.equal(text("basketDist"),"0 м");assert.equal(pressed("teeTarget"),"true");click("next");assert.equal(pressed("basketTarget"),"true");click("next");assert.equal(text("teeLabel"),"ТИ 2");console.log("QR OK");process.exit(0)}
 assert.equal(els.start.children.length,18);
 assert.match(text('dataStatus'),/18 отрезков · 1861 м · PAR 58/);
 await click('demo');await settle();tick();

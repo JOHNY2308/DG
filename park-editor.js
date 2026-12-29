@@ -1,7 +1,7 @@
-import {pinch} from './pinch.js?v=450';
-import {complete,emptyHole,newPark,readParks,savePark,deletePark,fetchMetrix,importParkJSON,normalizePark} from './park-store.js?v=450';
-import {merc,unmerc,viewport,tileURL,credit} from './map-layer.js?v=450';
-import {distance} from './core.js?v=450';
+import {pinch} from './pinch.js?v=453';
+import {complete,emptyHole,newPark,readParks,savePark,deletePark,fetchMetrix,importParkJSON,normalizePark} from './park-store.js?v=453';
+import {merc,unmerc,viewport,tileURL,credit} from './map-layer.js?v=453';
+import {distance} from './core.js?v=453';
 export function initParkEditor({getLayer,setLayer,onSaved}){
  const $=id=>document.getElementById(id);
  let draft=null,selected=0,target='tee',center=[55.70429,37.55693],zoom=17,drag=null,fix=null,gpsToken=0,dirty=false,tilesKey='',importing=false;

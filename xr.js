@@ -1,13 +1,13 @@
-import {teeVisibility,shiftProjection} from './ar-calibration.js?v=450';
-import {WorldAnchor,motionCheck} from './world-anchor.js?v=450';
-import {Telemetry} from './telemetry.js?v=450';
-import {heightOf,elevationDatum} from './positioning.js?v=450';
-import {updateGround,updateHeading,groundConfidence} from './terrain.js?v=450';
-import {distance,bearing} from './core.js?v=450';
-import {worldVector,geoVector} from './spatial.js?v=450';
-import {FloorScanner,isFloorCandidate} from './floor-scan.js?v=450';
-import {makeTeeAnchor,anchoredPosition} from './placement.js?v=450';
-import {validateFloorMemory,captureFloorMemory,restoreFloorEstimate,compareFloorEstimate} from './floor-memory.js?v=450';
+import {teeVisibility,shiftProjection} from './ar-calibration.js?v=453';
+import {WorldAnchor,motionCheck} from './world-anchor.js?v=453';
+import {Telemetry} from './telemetry.js?v=453';
+import {heightOf,elevationDatum} from './positioning.js?v=453';
+import {updateGround,updateHeading,groundConfidence} from './terrain.js?v=453';
+import {distance,bearing} from './core.js?v=453';
+import {worldVector,geoVector} from './spatial.js?v=453';
+import {FloorScanner,isFloorCandidate} from './floor-scan.js?v=453';
+import {makeTeeAnchor,anchoredPosition} from './placement.js?v=453';
+import {validateFloorMemory,captureFloorMemory,restoreFloorEstimate,compareFloorEstimate} from './floor-memory.js?v=453';
 export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rememberFloor=()=>{},beginDemo,state,movePhysical,alignLocal,reportHeading,placeLocalTee=()=>null,fieldFrame=()=>{},navFrame=()=>{},reportTracking=()=>{},reportElevation=()=>{},loadThree=()=>import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js')}){
  const $=id=>document.getElementById(id), start=$('xrStart'), nav=$('xrNav'), status=$('xrStatus'), resumeButton=$('resumeXR'), tools=$('xrTools'), hint=$('xrHint'), diag=$('xrDiag');
  let T,supported=false;try{supported=!!navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar');if(supported)T=await loadThree()}catch(e){status.textContent=e.message}
@@ -21,7 +21,7 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
  const mark=$('xrBug'),download=$('xrLog');if(mark)mark.onclick=()=>{telemetry.mark(performance.now());mark.textContent='✓ Баг '+telemetry.marks.length};if(download)download.onclick=()=>telemetry.download();
  async function launch(fromSetup){
   if(running||(!fromSetup&&!state().active))return;
-  const resuming=!fromSetup&&state().mode==='pro-paused';const savedAtLaunch=resuming&&state().fastFloor?validateFloorMemory(state().floorMemory):null;running=true;
+  const autoScan=!!state().scanLaunch;const resuming=!fromSetup&&state().mode==='pro-paused';const savedAtLaunch=resuming&&state().fastFloor?validateFloorMemory(state().floorMemory):null;running=true;
   let session,renderer,source,scene,cleaned=false,endRequested=false,endReason='interrupted',endMessage='',roundId;
   const cleanup=()=>{
    if(cleaned)return;cleaned=true;readYaw=null;globalThis.removeEventListener?.('devicemotion',motionSample);imu=null;running=false;endActive=null;
@@ -36,9 +36,9 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
    if(session)session.end().then(cleanup,cleanup);
   };
   endActive=requestEnd;resumeButton.disabled=true;
- try{if(fromSetup)beginDemo();roundId=state().roundId;pauseCamera();document.body.classList.add('xr-active');tools.hidden=false;$('teeOnFloor').hidden=true;nav.hidden=true;hint.textContent='Поиск пола';document.body.classList.add('floor-scanning');$('floorScanPanel').hidden=false;$('floorConfirm').disabled=true;$('floorConfirm').textContent='Ожидаем поверхность…';$('floorScanPanel').dataset.stage='searching';$('floorStage').textContent=savedAtLaunch?'Восстанавливаем высоту пола':'Ищем поверхность';$('floorInstruction').textContent='Держите телефон на высоте груди и наведите камеру на открытый пол рядом с собой.';$('floorMeasure').textContent='Ожидаем данные камеры';$('floorProgress').value=0;
- session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','dom-overlay'],optionalFeatures:['local-floor'],domOverlay:{root:document.querySelector('main')}});session.addEventListener('end',()=>queueMicrotask(cleanup),{once:true});if(endRequested||!state().active){if(!state().active)endReason='stopped';await session.end().catch(()=>{});cleanup();return}document.querySelector('main').addEventListener('beforexrselect',blockSelect);function blockSelect(e){if(e.target.closest('button,dialog,canvas,a,input,select'))e.preventDefault()}session.addEventListener('end',()=>document.querySelector('main').removeEventListener('beforexrselect',blockSelect),{once:true});
- scene=new T.Scene();const camera=new T.PerspectiveCamera();renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.xr.enabled=true;renderer.setClearColor(0,0);renderer.xr.setReferenceSpaceType('local');renderer.setSize(innerWidth,innerHeight);renderer.domElement.style.cssText='position:fixed;inset:0;pointer-events:none';document.body.append(renderer.domElement);await renderer.xr.setSession(session);if(cleaned||endRequested)return;const ref=renderer.xr.getReferenceSpace(),viewer=await session.requestReferenceSpace('viewer');if(cleaned||endRequested)return;source=await session.requestHitTestSource({space:viewer});if(cleaned||endRequested){try{source?.cancel()}catch{}return}
+ try{if(fromSetup)beginDemo();roundId=state().roundId;pauseCamera();document.body.classList.add('xr-active');tools.hidden=false;$('teeOnFloor').hidden=true;nav.hidden=true;hint.textContent=autoScan?'Поиск пола':'Запуск AR Pro';if(autoScan)document.body.classList.add('floor-scanning');$('floorScanPanel').hidden=!autoScan;$('floorConfirm').disabled=true;$('floorConfirm').textContent='Ожидаем поверхность…';$('floorScanPanel').dataset.stage='searching';$('floorStage').textContent=savedAtLaunch?'Восстанавливаем высоту пола':'Ищем поверхность';$('floorInstruction').textContent='Держите телефон на высоте груди и наведите камеру на открытый пол рядом с собой.';$('floorMeasure').textContent='Ожидаем данные камеры';$('floorProgress').value=0;
+ session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['dom-overlay'],optionalFeatures:['hit-test','local-floor'],domOverlay:{root:document.querySelector('main')}});session.addEventListener('end',()=>queueMicrotask(cleanup),{once:true});if(endRequested||!state().active){if(!state().active)endReason='stopped';await session.end().catch(()=>{});cleanup();return}document.querySelector('main').addEventListener('beforexrselect',blockSelect);function blockSelect(e){if(e.target.closest('button,dialog,canvas,a,input,select'))e.preventDefault()}session.addEventListener('end',()=>document.querySelector('main').removeEventListener('beforexrselect',blockSelect),{once:true});
+ scene=new T.Scene();const camera=new T.PerspectiveCamera();renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.xr.enabled=true;renderer.setClearColor(0,0);renderer.xr.setReferenceSpaceType('local');renderer.setSize(innerWidth,innerHeight);renderer.domElement.style.cssText='position:fixed;inset:0;pointer-events:none';document.body.append(renderer.domElement);await renderer.xr.setSession(session);if(cleaned||endRequested)return;const ref=renderer.xr.getReferenceSpace(),viewer=await session.requestReferenceSpace('viewer');if(cleaned||endRequested)return;if(autoScan)try{source=await session.requestHitTestSource({space:viewer})}catch{}if(cleaned||endRequested){try{source?.cancel()}catch{}return}
  // Keep the renderer in its established local space. A local-floor pose, where
  // supported, is only a supplementary estimate of the browser's floor plane.
  let floorRef=null;try{floorRef=await session.requestReferenceSpace('local-floor')}catch{}
@@ -106,7 +106,7 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
  let restoreProjection=null, reachedKey=null, reachedTee=false;
  scene.onBeforeRender=(_r,_s,cam)=>{restoreProjection?.();restoreProjection=shiftProjection(cam,state().verticalCalibration??0)};
  scene.onAfterRender=()=>{restoreProjection?.();restoreProjection=null};
- const world=new WorldAnchor();let recovery=null,worldKey=null,blocked=false;const scanner=new FloorScanner(),scanPanel=$('floorScanPanel'),stageEl=$('floorStage'),instruction=$('floorInstruction'),measure=$('floorMeasure'),progress=$('floorProgress'),confirmBtn=$('floorConfirm');
+ const world=new WorldAnchor();let steady=null,recoverPending=false;let recovery=null,worldKey=null,blocked=false;const scanner=new FloorScanner(),scanPanel=$('floorScanPanel'),stageEl=$('floorStage'),instruction=$('floorInstruction'),measure=$('floorMeasure'),progress=$('floorProgress'),confirmBtn=$('floorConfirm');
  let initialized=false,floor=null,confirmedFloor=null,offset=null,previous=null,key='',frames=0,hits=0,lastUI=0,lastFrame=0,groundPoint=null,groundSamples=[],manualAlign=false,lastViewer=null,lastViewerAt=0,lastGoodYaw=null,markerUntil=0,confirmedAt=0,localAnchor=null,showReference=false,pendingPlacement=false,floorMode='none',restorePending=null,restoreMethod='',mismatch=null,mismatchUntil=0,lastBrowserFloor=null,lastNorthSerial=state().northCommand?.id??0,datum=null,lastAnchorRevision=state().anchorRevision,localGroundSamples=[];
  const setText=(el,value)=>{if(el.textContent!==value)el.textContent=value};
  const setFloorMode=mode=>{floorMode=mode;hint.dataset.floor=mode};
@@ -129,9 +129,13 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
   setText(measure,snap.point&&viewer?'Камера над точкой: '+(viewer.y-snap.point.y).toFixed(2)+' м · '+(stage==='ready'?'готово':Math.round(snap.progress*100)+'%'):(lost?'Временно нет трекинга':'Ожидаем горизонтальную поверхность ниже камеры'));
  };
  readYaw=()=>lastViewer&&floor!==null&&session.visibilityState==='visible'&&lastViewer.horizontal>.45&&performance.now()-lastViewerAt<350?lastViewer.yaw:null;
- const startScan=(placeAfter=false)=>{
+ const startScan=async(placeAfter=false)=>{
   record('Поиск пола');
-  pendingPlacement=placeAfter===true;restorePending=null;restoreMethod='';mismatch=null;mismatchUntil=0;setFloorMode('none');scanner.reset();floor=null;confirmedFloor=null;previous=null;groundPoint=null;groundSamples=[];lastViewer=null;markerUntil=0;confirmedAt=0;reticle.visible=false;hideNavigation();
+  if(!source){
+   try{source=await session.requestHitTestSource({space:viewer})}catch{setText(hint,'Замер недоступен · используем оценку');return}
+   if(cleaned||endRequested){source?.cancel();return}
+  }
+  estimatePending=false;pendingPlacement=placeAfter===true;restorePending=null;restoreMethod='';mismatch=null;mismatchUntil=0;setFloorMode('none');scanner.reset();floor=null;confirmedFloor=null;previous=null;groundPoint=null;groundSamples=[];lastViewer=null;markerUntil=0;confirmedAt=0;reticle.visible=false;hideNavigation();
   document.body.classList.add('floor-scanning');scanPanel.hidden=false;$('teeOnFloor').hidden=true;setScanUI(scanner.snapshot(),null);
   setText(hint,'Поиск пола · ожидаем подтверждение');
  };
@@ -158,7 +162,7 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
  const acceptFloor=()=>{
   if(!lastViewer||performance.now()-lastViewerAt>500){scanner.loseTracking();setScanUI(scanner.snapshot(),null,true);reticle.visible=false;return}
   const point=scanner.confirm();if(!point)return;
-  record('Подтверждение пола',{y:point.y});floor=confirmedFloor=point.y;groundPoint=[point.x,point.z];groundSamples=[];setFloorMode('manual');const memory=captureFloorMemory(lastViewer.p.y,point.y,lastBrowserFloor);rememberFloor(memory);const st=state();datum=elevationDatum(floor,st.playerElevation??0);
+  $('xrShowMark').disabled=false;record('Подтверждение пола',{y:point.y});floor=confirmedFloor=point.y;groundPoint=[point.x,point.z];groundSamples=[];setFloorMode('manual');const memory=captureFloorMemory(lastViewer.p.y,point.y,lastBrowserFloor);rememberFloor(memory);const st=state();datum=elevationDatum(floor,st.playerElevation??0);
   if(offset===null)offset=(lastGoodYaw??lastViewer.yaw)-(st.heading??0);
   previous=[lastViewer.p.x,lastViewer.p.z];reportHeading?.((lastViewer.yaw-offset+720)%360);
   const autoPlace=!resuming&&!initialized&&st.demo&&st.simMode==='local'&&st.localPristine;
@@ -182,14 +186,23 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
   setText(hint,'↻ Высота восстановлена · оценка');syncPlacementUI(st);return true;
  };
  $('xrAlign').onclick=()=>{manualAlign=true;$('panel').close()};
+ let estimatePending=false
+ const quickStart=()=>{
+  source?.cancel();source=null;estimatePending=true;restorePending=null;pendingPlacement=false
+  scanner.reset();groundPoint=null;confirmedFloor=null;localAnchor=null;reticle.visible=false;previous=null
+  floor=null;datum=null;scanPanel.hidden=true;document.body.classList.remove('floor-scanning')
+  setFloorMode('estimate');$('xrShowMark').disabled=true;setText(hint,'Высота приблизительная')
+ }
+ const skip=document.getElementById('skipFloor')
+ if(skip)skip.onclick=quickStart
  $('xrReset').onclick=startScan;$('xrResetSettings').onclick=()=>{$('panel').close();startScan()};
  $('floorRetry').onclick=startScan;confirmBtn.onclick=acceptFloor;
  const exit=()=>{if($('panel').open)$('panel').close();requestEnd('lite')};
  $('xrExit').onclick=exit;$('floorCancel').onclick=exit;
  // Reference-space reset can move every XR point; require a fresh measured point
  // instead of trusting an old absolute height. Do not reset the round.
- ref.addEventListener?.('reset',()=>{recovery=null;world.reset();worldKey=null;blocked=false;telemetry.add(performance.now(),{event:'reference-reset'},true);reportTracking('lost');datum=null;offset=null;lastGoodYaw=null;localAnchor=null;const st=state();if((floor!==null||restorePending)&&st.fastFloor&&validateFloorMemory(st.floorMemory))beginRestore(st.floorMemory);else startScan()});
- if(savedAtLaunch)beginRestore(savedAtLaunch);else startScan();
+ ref.addEventListener?.('reset',()=>{recovery=null;world.reset();worldKey=null;blocked=false;telemetry.add(performance.now(),{event:'reference-reset'},true);reportTracking('lost');datum=null;offset=null;lastGoodYaw=null;localAnchor=null;const st=state();if(!autoScan||!source)quickStart();else if((floor!==null||restorePending)&&st.fastFloor&&validateFloorMemory(st.floorMemory))beginRestore(st.floorMemory);else startScan()});
+ if(!autoScan||!source)quickStart();else if(savedAtLaunch)beginRestore(savedAtLaunch);else startScan();
  session.addEventListener('visibilitychange',()=>{
   // The same XR session can be hidden temporarily without ending. Do not start Lite.
   recovery??=lastViewer?.p;previous=null;lastViewer=null;lastFrame=0;
@@ -203,7 +216,7 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
   if(!frame)return;frames++;const dt=lastFrame?Math.min(.1,(time-lastFrame)/1000):0;lastFrame=time;
   const st=state();if(!st.active){requestEnd('stopped');return}if(session.visibilityState==='hidden'){reportTracking('lost');fieldFrame(null);navFrame(null);previous=null;lastViewer=null;hideNavigation();reticle.visible=false;return}
   const pose=frame.getViewerPose(ref);
-  if(!pose){recovery??=lastViewer?.p;telemetry.add(time,{event:'pose-lost'});reportTracking('lost');fieldFrame(null);navFrame(null);lastViewer=null;previous=null;reticle.visible=false;hideNavigation();syncPlacementUI(st);if(floor===null){scanner.loseTracking();setScanUI(scanner.snapshot(),null,true)}else setText(hint,'Трекинг потерян · двигайте телефоном');renderer.render(scene,camera);return}
+  if(!pose){steady=null;recovery??=lastViewer?.p;telemetry.add(time,{event:'pose-lost'});reportTracking('lost');fieldFrame(null);navFrame(null);lastViewer=null;previous=null;reticle.visible=false;hideNavigation();syncPlacementUI(st);if(floor===null){scanner.loseTracking();setScanUI(scanner.snapshot(),null,true)}else setText(hint,'Трекинг потерян · двигайте телефоном');renderer.render(scene,camera);return}
   const p=pose.transform.position,q=pose.transform.orientation,dir=new T.Vector3(0,0,-1).applyQuaternion(new T.Quaternion(q.x,q.y,q.z,q.w));
   const yaw=Math.atan2(dir.x,-dir.z)*180/Math.PI,horizontal=Math.hypot(dir.x,dir.z);
   lastViewer={p:{x:p.x,y:p.y,z:p.z},yaw,horizontal};lastViewerAt=performance.now();lastBrowserFloor=browserFloor(frame,p.y);
@@ -212,7 +225,14 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
   if(offset===null&&good)offset=yaw-st.heading;
   if(offset!==null&&horizontal>.25)reportHeading?.((yaw-offset+720)%360);
   let sample=null;
-  for(const r of frame.getHitTestResults(source)){
+  if(estimatePending){
+   const memory=st.fastFloor?validateFloorMemory(st.floorMemory):null
+   floor=p.y-(memory?.cameraHeight??1.5);datum=elevationDatum(floor,st.playerElevation??0)
+   if(offset===null)offset=(lastGoodYaw??yaw)-(st.heading??0)
+   previous=[p.x,p.z];estimatePending=false;initialized=true
+   record('Высота без замера',{height:p.y-floor})
+  }
+  for(const r of source&&(floor===null||autoScan)?frame.getHitTestResults(source):[]){
    const hp=r.getPose(ref);if(!hp)continue;hits++;const a=hp.transform.matrix;
    const candidate={x:a[12],y:a[13],z:a[14],normalY:a[5]};
    if(isFloorCandidate(candidate,p)){sample=candidate;break}
@@ -224,7 +244,7 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
    if(time-lastUI>400){lastUI=time;setText(diag,'XR '+frames+' · попадания '+hits+' · '+snap.stage)}
    renderer.render(scene,camera);return;
   }
-  reportTracking('tracking');
+  if(!st.rehearsal||(!blocked&&!st.localNeedsAnchor&&!recoverPending))reportTracking('tracking');
   // A new manual anchor defines the coordinate of the next valid viewer pose,
   // not a displacement from the previous GPS or an earlier XR position.
   if(st.anchorRevision!==lastAnchorRevision){lastAnchorRevision=st.anchorRevision;previous=[p.x,p.z];localAnchor=null;localGroundSamples=[];
@@ -251,6 +271,22 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
   }
   const motion=motionCheck(previous,p,dt);
   if(!motion.ok&&!blocked){blocked=true;telemetry.add(time,{event:'pose-jump',m:motion.m},true)}
+  if(st.rehearsal&&st.position&&offset!==null&&(blocked||st.localNeedsAnchor||recoverPending)){
+   if(!steady||Math.hypot(p.x-steady.x,p.y-steady.y,p.z-steady.z)>.22){
+    steady={x:p.x,y:p.y,z:p.z,time,count:0}
+   }
+   if(++steady.count<5||time-steady.time<350){
+    recoverPending=true
+    reportTracking('lost');hideNavigation();navFrame(null);fieldFrame(null)
+    setText(hint,'Возвращаю метки · удерживайте телефон неподвижно')
+    renderer.render(scene,camera);return
+   }
+   world.bind(st.position,p,offset);previous=[p.x,p.z];localAnchor=null
+   blocked=false;recoverPending=false;steady=null;recovery=null
+   reportTracking('recovered')
+   telemetry.add(time,{event:'rehearsal-rebind',position:st.position},true)
+   setText(hint,'Метки восстановлены · позиция приблизительная')
+  }
   if(blocked){reportTracking('lost');hideNavigation();navFrame(null);fieldFrame(null);setText(hint,'Скачок XR · уточните север или положение');renderer.render(scene,camera);return}
   if(previous&&world.origin&&!st.localNeedsAnchor){const [az,m]=geoVector(p.x-previous[0],p.z-previous[1],offset);if(m>.001)movePhysical(az,m)}
   previous=[p.x,p.z];const now=state(),h=now.hole;const ready=!!(world.origin&&now.position&&h&&!(now.positionMode==='local'&&now.localNeedsAnchor));
@@ -272,7 +308,7 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
    const overlap=lock&&refPoint&&Math.hypot(lock.x-refPoint.x,lock.z-refPoint.z)<.06;
    const heightDiff=ready&&confirmedFloor!==null?((group.position.y-confirmedFloor)*100).toFixed(1):'—';
    setText(diag,`Δ XR ${motion.m.toFixed(3)} м · GPS ±${now.rawGPS?.accuracy?.toFixed(1)??"—"} м · XR ${frames} · поверхности ${hits} · высота камеры ${(p.y-floor).toFixed(2)} м · ${floorMode}${restoreMethod?' / '+restoreMethod:''} · Δ основание ТИ к замеру ${heightDiff} см · наклон ${(Math.asin(Math.max(-1,Math.min(1,dir.y)))*180/Math.PI).toFixed(0)}°`);
-   if(floorMode==='restored'){
+   if(floorMode==='estimate')setText(hint,'Высота приблизительная');else if(floorMode==='restored'){
     const differs=mismatch!==null&&performance.now()<mismatchUntil;
     setText(hint,differs?'↻ Высота по памяти · замер отличается на '+Math.round(Math.abs(mismatch)*100)+' см · уточните пол':'↻ Высота восстановлена · приблизительно');
    }else if(floorMode==='auto')setText(hint,lock?'↻ ТИ · высота уточнена автоматически':'↻ Пол уточнён по камере · авто');

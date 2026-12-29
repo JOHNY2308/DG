@@ -393,3 +393,4 @@ main dialog[open],main #parkEditor[open],main #metrixDialog[open],#nav #navigati
 #setup .disc{width:38%;right:2%;top:25%}
 }
 .orb{right:39%;bottom:12%}@media(max-width:360px){#setup #playScan{padding-left:12px}.disc{right:-10%}.orb{display:none}}
+#floorAlternative #skipFloor{grid-column:1/-1;grid-row:1;background:#a2f5cd;color:#10242a}

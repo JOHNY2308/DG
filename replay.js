@@ -1,6 +1,6 @@
-import {valid,bearing,distance} from './core.js?v=450'
-import {rotate} from './field-geometry.js?v=450'
-import {projectionShift} from './ar-calibration.js?v=450'
+import {valid,bearing,distance} from './core.js?v=453'
+import {rotate} from './field-geometry.js?v=453'
+import {projectionShift} from './ar-calibration.js?v=453'
 const finite=Number.isFinite,rad=Math.PI/180
 const norm=a=>Array.isArray(a)&&a.length===3&&a.every(finite)?Math.hypot(...a):null
 export function screenY(r){
