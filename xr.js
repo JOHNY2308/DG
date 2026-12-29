@@ -1,10 +1,10 @@
-import {updateGround,updateHeading,groundConfidence} from './terrain.js?v=301';
-import {distance,bearing} from './core.js?v=301';
-import {worldVector,geoVector} from './spatial.js?v=301';
-import {FloorScanner,isFloorCandidate} from './floor-scan.js?v=301';
-import {makeTeeAnchor,anchoredPosition} from './placement.js?v=301';
-import {validateFloorMemory,captureFloorMemory,restoreFloorEstimate,compareFloorEstimate} from './floor-memory.js?v=301';
-export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rememberFloor=()=>{},beginDemo,state,movePhysical,alignLocal,reportHeading,placeLocalTee=()=>null,loadThree=()=>import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js')}){
+import {updateGround,updateHeading,groundConfidence} from './terrain.js?v=310';
+import {distance,bearing} from './core.js?v=310';
+import {worldVector,geoVector} from './spatial.js?v=310';
+import {FloorScanner,isFloorCandidate} from './floor-scan.js?v=310';
+import {makeTeeAnchor,anchoredPosition} from './placement.js?v=310';
+import {validateFloorMemory,captureFloorMemory,restoreFloorEstimate,compareFloorEstimate} from './floor-memory.js?v=310';
+export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rememberFloor=()=>{},beginDemo,state,movePhysical,alignLocal,reportHeading,placeLocalTee=()=>null,fieldFrame=()=>{},loadThree=()=>import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js')}){
  const $=id=>document.getElementById(id), start=$('xrStart'), nav=$('xrNav'), status=$('xrStatus'), resumeButton=$('resumeXR'), tools=$('xrTools'), hint=$('xrHint'), diag=$('xrDiag');
  let T,supported=false;try{supported=!!navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar');if(supported)T=await loadThree()}catch(e){status.textContent=e.message}
  start.disabled=!T;nav.hidden=!T;resumeButton.disabled=!T;if(!T){status.textContent='AR Pro недоступен · используйте AR Lite';if(state().mode==='pro-paused')$('resumeDetail').textContent='AR Pro сейчас недоступна на этом устройстве. Раунд сохранён; можно явно выбрать AR Lite.';return {end(){}}}status.textContent='AR Pro доступен · навигация с распознаванием пола';
@@ -160,9 +160,9 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
  onSessionReady(roundId);
  renderer.setAnimationLoop((time,frame)=>{
   if(!frame)return;frames++;const dt=lastFrame?Math.min(.1,(time-lastFrame)/1000):0;lastFrame=time;
-  const st=state();if(!st.active){requestEnd('stopped');return}if(session.visibilityState==='hidden'){previous=null;lastViewer=null;hideNavigation();reticle.visible=false;return}
+  const st=state();if(!st.active){requestEnd('stopped');return}if(session.visibilityState==='hidden'){fieldFrame(null);previous=null;lastViewer=null;hideNavigation();reticle.visible=false;return}
   const pose=frame.getViewerPose(ref);
-  if(!pose){lastViewer=null;previous=null;reticle.visible=false;hideNavigation();syncPlacementUI(st);if(floor===null){scanner.loseTracking();setScanUI(scanner.snapshot(),null,true)}else setText(hint,'Трекинг потерян · двигайте телефоном');renderer.render(scene,camera);return}
+  if(!pose){fieldFrame(null);lastViewer=null;previous=null;reticle.visible=false;hideNavigation();syncPlacementUI(st);if(floor===null){scanner.loseTracking();setScanUI(scanner.snapshot(),null,true)}else setText(hint,'Трекинг потерян · двигайте телефоном');renderer.render(scene,camera);return}
   const p=pose.transform.position,q=pose.transform.orientation,dir=new T.Vector3(0,0,-1).applyQuaternion(new T.Quaternion(q.x,q.y,q.z,q.w));
   const yaw=Math.atan2(dir.x,-dir.z)*180/Math.PI,horizontal=Math.hypot(dir.x,dir.z);
   lastViewer={p:{x:p.x,y:p.y,z:p.z},yaw};lastViewerAt=performance.now();lastBrowserFloor=browserFloor(frame,p.y);
@@ -178,7 +178,7 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
   }
   if(floor===null&&restorePending)applyRestoredFloor(p,yaw,lastBrowserFloor);
   if(floor===null){
-   const snap=scanner.ingest(sample,p,time);
+   fieldFrame(null);const snap=scanner.ingest(sample,p,time);
    setScanUI(snap,p);drawMarker(snap,performance.now());hideNavigation();
    if(time-lastUI>400){lastUI=time;setText(diag,'XR '+frames+' · попадания '+hits+' · '+snap.stage)}
    renderer.render(scene,camera);return;
@@ -194,6 +194,7 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
   }else groundSamples=[];
   if(previous&&st.demo){const dx=p.x-previous[0],dz=p.z-previous[1];if(Math.hypot(dx,dz)<1){const [az,m]=geoVector(dx,dz,offset);if(m>.001)movePhysical(az,m)}}
   previous=[p.x,p.z];const now=state(),h=now.hole;const ready=!!(now.position&&h);syncPlacementUI(now);hideNavigation();if(floorMode==='restored')reticle.visible=false;else drawMarker(scanner.snapshot(),performance.now());
+ if(now.fieldMode){fieldFrame(pose,offset,floor);renderer.render(scene,camera);return;}
  if(ready){const dest=now.phase?h.basket:h.tee,d=distance(now.position,dest),az=bearing(now.position,dest);const place=(obj,point)=>{const m=distance(now.position,point),[x,z]=worldVector(bearing(now.position,point),m,offset);obj.position.set(p.x+x,floor,p.z+z);return m};let td=place(group,h.tee);const bd=place(basket,h.basket),locked=anchoredPosition(localAnchor,now,floor);
  if(locked){group.position.set(locked.x,locked.y,locked.z);td=Math.hypot(locked.x-p.x,locked.z-p.z)}
  group.visible=td<150;pad.visible=true;beam.visible=!now.phase;beam.position.z=-1.35;group.rotation.y=-(bearing(h.tee,h.basket)+offset)*Math.PI/180;basket.visible=bd<150;blueBeam.position.copy(basket.position);blueBeam.visible=!!now.phase&&bd<150;for(const [obj,m] of [[beam,td],[blueBeam,bd]]){const width=Math.max(1,Math.min(12,m/12));obj.scale.set(width,Math.max(1,Math.min(3,m/45)),width)}const k=[h.number,h.par,h.length].join(':');if(k!==key){key=k;g.clearRect(0,0,512,1024);g.fillStyle='#d8ff80';g.textAlign='center';g.font='bold 180px sans-serif';g.fillText(String(h.number).padStart(2,'0'),256,480);g.font='bold 60px sans-serif';g.fillText(`PAR ${h.par} · ${h.length} м`,256,590);tex.needsUpdate=true}arrows.forEach((a,i)=>{const m=2+i*2;a.visible=d>m+1;const [ax,az2]=worldVector(az,m,offset);a.position.set(p.x+ax,floor+.04,p.z+az2);a.rotation.y=-(az+offset)*Math.PI/180;a.material.color.setHex(now.phase?0x50e5ff:0xcaff58)})}

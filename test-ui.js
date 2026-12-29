@@ -98,3 +98,19 @@ els.start.value='1';click('go');await settle();gps({coords:{latitude:55.70429,lo
 click('mapButton');assert.ok(els.tiles.children.every(x=>x.src.includes('arcgisonline')));click('mapLayer');assert.ok(els.tiles.children.every(x=>x.src.includes('openstreetmap')));assert.ok(els.miniTiles.children.every(x=>x.src.includes('openstreetmap')));click('mapClose');click('back');
 click('importOpen');els.metrixLink.value='https://discgolfmetrix.com/course/42807';els.metrixCode.value='';await click('importMetrix');assert.equal(els.parkEditor.open,true);assert.match(text('parkCounts'),/18 \/ 18/);click('parkSave');await settle();assert.equal(els.layout.value,'metrix-42807');assert.equal(els.start.children.length,18);
 console.log('Park editor UI mock: GPS, map tap, switch layer, draft, reopen, PAR, save, select, start 2, both nav maps and Metrix snapshot import OK');
+
+// Real-course field editor UI integration (mock sensors/camera).
+const {normalize,bearing,distance}=await import('./core.js');
+const layout=normalize(JSON.parse(readFileSync('courses/42807.json','utf8')));
+els.start.value='0';click('fieldStart');await settle();assert.equal(els.fieldPanel.hidden,false);assert.equal(els.fieldCanvas.hidden,false);
+gps({coords:{latitude:layout[0].tee[0],longitude:layout[0].tee[1],accuracy:4}});
+const a=bearing(layout[0].tee,layout[0].basket);winHandlers.deviceorientationabsolute({type:'deviceorientationabsolute',alpha:(360-a)%360,beta:90,gamma:0,absolute:true});
+tick();click('fieldAnchor');assert.equal(pressed('fieldAnchor'),'true');tick();
+const ev=(x,y)=>({pointerId:99,clientX:x,clientY:y,button:0,preventDefault(){}});
+els.fieldCanvas.onpointerdown(ev(50,50));els.fieldCanvas.onpointermove(ev(68,50));els.fieldCanvas.onpointerup(ev(68,50));
+assert.equal(els.fieldConfirmPoint.disabled,false);assert.equal(storage.get('dg-coordinate-patches-v1'),undefined,'unconfirmed preview must never persist');
+click('fieldConfirmPoint');const patches=JSON.parse(storage.get('dg-coordinate-patches-v1'));assert.equal(patches['metrix-42807'].changes.length,1);
+const patch=patches['metrix-42807'].changes[0];assert.equal(patch.kind,'basket');assert.ok(distance(patch.from,patch.to)>5);assert.ok(Math.abs(distance(layout[0].tee,patch.from)-distance(layout[0].tee,patch.to))<.1);
+assert.deepEqual(patch.from,layout[0].basket);assert.equal(els.fieldConfirmPoint.disabled,true);
+click('fieldClose');assert.equal(els.fieldPanel.hidden,true);assert.equal(els.nav.hidden,false);click('back');await click('load');await settle();assert.match(text('dataStatus'),/патч 1/);
+console.log('Field editor UI mock: select basket, tee origin, finger drag, confirmation only, shared Metrix patch, return to standard navigation OK');

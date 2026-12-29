@@ -175,3 +175,46 @@ body.pro-paused #camera,body.pro-paused #ar{visibility:hidden!important}
 .metrixHelp .metrixAccountLink{display:block;color:#ceff6b;background:#15272d;border:1px solid #b5eb4c66;text-decoration:none;padding:10px;border-radius:8px;font-weight:700;text-align:center}
 .metrixHelp .metrixAccountLink:focus-visible{outline:2px solid #ceff6b;outline-offset:3px}
 .metrixHelp p{margin:0}
+
+/* 3.1 field survey overlay — only active in the real-course editor. */
+#fieldStart{background:#203f48;color:#b9f4f9;border:1px solid #50e5ff55;border-radius:14px}
+.patchSetup{background:#1b3038;border:1px solid #ffffff20;border-radius:12px;padding:9px}
+.patchSetup summary,#fieldMore summary{cursor:pointer;font-size:13px;font-weight:700;color:#c5d8e2;min-height:26px}
+.patchSetup p{font-size:12px;margin:6px 0}
+#fieldOpen{min-width:0;background:#172b34dc;color:#e3f7fa;font-size:12px;padding:7px 12px}
+#fieldOpen[hidden],#fieldCanvas[hidden],#fieldPanel[hidden],#fieldPro[hidden],#fieldVisionBox[hidden]{display:none!important}
+#fieldCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:auto;touch-action:none;object-fit:fill}
+#fieldPanel{position:absolute;bottom:max(7px,env(safe-area-inset-bottom));left:8px;right:8px;z-index:6;pointer-events:auto;max-height:46dvh;overflow:auto;background:#13252fed;color:white;border:1px solid #7cc9d247;border-radius:17px;padding:9px;display:grid;gap:5px;box-shadow:0 6px 24px #0006}
+.field-editing #nav footer{display:none!important}
+.field-editing #nav header{z-index:5}
+.field-editing #scale,.field-editing #notice,.field-editing #edgeHint{display:none}
+.field-editing #xrTools{z-index:5;top:max(60px,calc(env(safe-area-inset-top) + 60px))}
+.field-editing #cameraRetryInline{z-index:5;top:110px}
+.field-editing #xrResumePanel{z-index:8}
+.floor-scanning #fieldCanvas,.floor-scanning #fieldPanel,.pro-paused #fieldCanvas,.pro-paused #fieldPanel{visibility:hidden!important}
+#nav:has(dialog[open]) #fieldCanvas,#nav:has(dialog[open]) #fieldPanel{visibility:hidden}
+.fieldTop,.fieldRow{display:flex;align-items:center;gap:5px;min-width:0}
+.fieldTop strong{flex:1;font-size:14px}
+#fieldPatchCount{font-size:11px;color:#c6e2eb}
+#fieldPanel button,#fieldPanel select,#fieldPanel input[type=number]{background:#263f4c;color:#f3f8f9;border:1px solid #ffffff22;border-radius:10px;font-size:12px;padding:7px 8px;min-height:34px;margin:0}
+#fieldPanel button{flex:1;min-width:0;white-space:normal}
+#fieldPanel #fieldClose{flex:0 0 34px;padding:5px}
+#fieldPanel select{flex:1.6;min-width:60px}
+#fieldPanel #fieldTee[aria-pressed=true]{background:#caff58;color:#142127}
+#fieldPanel #fieldBasket[aria-pressed=true]{background:#50e5ff;color:#142127}
+#fieldPanel #fieldConfirmPoint{flex:2;background:#caff58;color:#16251a;font-weight:800}
+#fieldSelection{font-size:13px;flex:1;min-width:0}
+#fieldAnchor{flex:0 1 124px!important}
+#fieldAnchor[aria-pressed=true]{border:1px solid #caff58!important;color:#caff58!important}
+#fieldTracking,#fieldShift,#fieldStatus{font-size:11px;line-height:1.3}
+#fieldStatus{color:#e0eaf0;min-height:16px;overflow-wrap:anywhere}
+.fieldRangeRow{justify-content:space-between;font-size:12px;flex-wrap:wrap}
+.fieldRangeRow input[type=number]{width:72px;min-height:30px}
+#fieldPanel label{display:flex;align-items:center;gap:4px}
+#fieldPanel input[type=checkbox]{accent-color:#caff58;width:16px;height:16px;margin:0}
+.fieldToggles{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 0;font-size:12px}
+#fieldMore .fieldRow{margin-top:5px}
+#fieldVisionBox{margin:8px 0 2px;padding:7px;background:#1a303a;border-radius:9px}
+#fieldVisionBox small{color:#bdcbd3;line-height:1.35;display:block}
+#fieldUseMatch{width:100%;margin-top:5px!important}
+@media(max-height:650px){#fieldPanel{max-height:51dvh}}
