@@ -1,13 +1,13 @@
-import {teeVisibility,shiftProjection} from './ar-calibration.js?v=410';
-import {WorldAnchor,motionCheck} from './world-anchor.js?v=410';
-import {Telemetry} from './telemetry.js?v=410';
-import {heightOf,elevationDatum} from './positioning.js?v=410';
-import {updateGround,updateHeading,groundConfidence} from './terrain.js?v=410';
-import {distance,bearing} from './core.js?v=410';
-import {worldVector,geoVector} from './spatial.js?v=410';
-import {FloorScanner,isFloorCandidate} from './floor-scan.js?v=410';
-import {makeTeeAnchor,anchoredPosition} from './placement.js?v=410';
-import {validateFloorMemory,captureFloorMemory,restoreFloorEstimate,compareFloorEstimate} from './floor-memory.js?v=410';
+import {teeVisibility,shiftProjection} from './ar-calibration.js?v=420';
+import {WorldAnchor,motionCheck} from './world-anchor.js?v=420';
+import {Telemetry} from './telemetry.js?v=420';
+import {heightOf,elevationDatum} from './positioning.js?v=420';
+import {updateGround,updateHeading,groundConfidence} from './terrain.js?v=420';
+import {distance,bearing} from './core.js?v=420';
+import {worldVector,geoVector} from './spatial.js?v=420';
+import {FloorScanner,isFloorCandidate} from './floor-scan.js?v=420';
+import {makeTeeAnchor,anchoredPosition} from './placement.js?v=420';
+import {validateFloorMemory,captureFloorMemory,restoreFloorEstimate,compareFloorEstimate} from './floor-memory.js?v=420';
 export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rememberFloor=()=>{},beginDemo,state,movePhysical,alignLocal,reportHeading,placeLocalTee=()=>null,fieldFrame=()=>{},navFrame=()=>{},reportTracking=()=>{},reportElevation=()=>{},loadThree=()=>import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js')}){
  const $=id=>document.getElementById(id), start=$('xrStart'), nav=$('xrNav'), status=$('xrStatus'), resumeButton=$('resumeXR'), tools=$('xrTools'), hint=$('xrHint'), diag=$('xrDiag');
  let T,supported=false;try{supported=!!navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar');if(supported)T=await loadThree()}catch(e){status.textContent=e.message}
@@ -271,7 +271,7 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
    const lock=anchoredPosition(localAnchor,now,floor),refPoint=scanner.snapshot().point;
    const overlap=lock&&refPoint&&Math.hypot(lock.x-refPoint.x,lock.z-refPoint.z)<.06;
    const heightDiff=ready&&confirmedFloor!==null?((group.position.y-confirmedFloor)*100).toFixed(1):'—';
-   setText(diag,`Δ XR ${motion.m.toFixed(3)} м · GPS ±${now.rawGPS?.accuracy??"—"} м · XR ${frames} · поверхности ${hits} · высота камеры ${(p.y-floor).toFixed(2)} м · ${floorMode}${restoreMethod?' / '+restoreMethod:''} · Δ основание ТИ к замеру ${heightDiff} см · наклон ${(Math.asin(Math.max(-1,Math.min(1,dir.y)))*180/Math.PI).toFixed(0)}°`);
+   setText(diag,`Δ XR ${motion.m.toFixed(3)} м · GPS ±${now.rawGPS?.accuracy?.toFixed(1)??"—"} м · XR ${frames} · поверхности ${hits} · высота камеры ${(p.y-floor).toFixed(2)} м · ${floorMode}${restoreMethod?' / '+restoreMethod:''} · Δ основание ТИ к замеру ${heightDiff} см · наклон ${(Math.asin(Math.max(-1,Math.min(1,dir.y)))*180/Math.PI).toFixed(0)}°`);
    if(floorMode==='restored'){
     const differs=mismatch!==null&&performance.now()<mismatchUntil;
     setText(hint,differs?'↻ Высота по памяти · замер отличается на '+Math.round(Math.abs(mismatch)*100)+' см · уточните пол':'↻ Высота восстановлена · приблизительно');

@@ -55,7 +55,13 @@ click('local');let dist=text('teeDist');moves[1].onclick();assert.notEqual(text(
 await click('teleport');assert.equal(text('holeLabel'),'ТИ 1');assert.equal(text('teeDist'),'15 м');click('nextHole');assert.equal(text('holeLabel'),'ТИ 2');assert.equal(text('teeDist'),'15 м');
 tick();assert.ok(els.miniTiles.children.length);assert.ok(els.miniTiles.children.every(i=>i.src.startsWith('https://tile.openstreetmap.org/')));
 click('mapButton');assert.equal(els.mapDialog.open,true);assert.ok(els.tiles.children.length);const tileURL=els.tiles.children[0].src;click('zoomIn');assert.notEqual(els.tiles.children[0].src,tileURL);click('zoomOut');click('centerMap');click('mapClose');assert.equal(els.mapDialog.open,false);
-click('settings');assert.equal(els.panel.open,true);click('close');click('back');assert.equal(els.nav.hidden,true);assert.ok(stopped>0);
+click('settings');assert.equal(els.panel.open,true);
+const angleBefore=storage.get('dg-vertical-calibration')
+click('vOpen');assert.equal(els.panel.open,false);assert.equal(els.visor.hidden,false)
+els.verticalQuick.oninput({target:{value:'3.2'}});click('vUp');assert.equal(text('verticalQuickValue'),'3.3°')
+click('vFade');click('vMove');assert.equal(els.visor.dataset.up,'yes');click('vCancel');assert.equal(storage.get('dg-vertical-calibration'),angleBefore)
+click('vQuick');click('verticalReset');click('vDown');click('vSave');assert.equal(storage.get('dg-vertical-calibration'),'-0.1')
+click('vQuick');click('verticalReset');click('vSave');click('settings');click('close');click('back');assert.equal(els.nav.hidden,true);assert.ok(stopped>0);
 els.start.value='6';click('go');await settle();assert.equal(text('holeLabel'),'ТИ 7');assert.equal(text('progress'),'1/18');assert.equal(text('teeDist'),'— м');gps({coords:{latitude:55.71,longitude:37.54,accuracy:4}});tick();assert.match(text('teeDist'),/^\d+ м$/);click('basketTarget');assert.equal(JSON.parse(storage.get('dg15-round')).phase,1);click('back');click('resume');await settle();assert.equal(text('holeLabel'),'ТИ 7');assert.equal(pressed('basketTarget'),'true');click('back');
 // Real app callbacks: an interrupted Pro session must never start Lite on unlock.
 click('demo');await settle();click('nextHole');click('basketTarget');const oldHole=text('holeLabel'),oldDistance=text('basketDist');

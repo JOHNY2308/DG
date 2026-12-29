@@ -1,4 +1,4 @@
-import {replay} from './replay.js?v=410'
+import {replay} from './replay.js?v=420'
 const $=id=>document.getElementById(id),num=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):'—'
 let frames=[],index=0,local=false,timer,at,start
 const colors=['#68e4ff','#ffb67c','#caff69','#dfabff']

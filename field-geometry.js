@@ -1,7 +1,7 @@
-import {projectionShift} from './ar-calibration.js?v=410';
-import {bearing,distance,valid} from './core.js?v=410';
-import {destinationPoint} from './placement.js?v=410';
-import {wrap} from './sensors.js?v=410';
+import {projectionShift} from './ar-calibration.js?v=420';
+import {bearing,distance,valid} from './core.js?v=420';
+import {destinationPoint} from './placement.js?v=420';
+import {wrap} from './sensors.js?v=420';
 const rad=Math.PI/180,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 // Camera coordinates: right, up, forward. Orientation in ENU; projection
 // intrinsics are from the XR view, or explicitly approximate for AR Lite.

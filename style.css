@@ -261,3 +261,21 @@ body #northDialog[open]{position:fixed;inset:auto 0 max(6px,env(safe-area-inset-
 #aimOverlay:after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:24px;height:24px;border:2px solid white;box-shadow:0 0 0 2px #102326;border-radius:50%;background:radial-gradient(circle,#cdff59 2px,#13262b 3px,transparent 4px)}
 #aimLabel,#aimControls{position:absolute;left:4%;right:4%;padding:12px;background:#10252bf5;border-radius:18px;text-align:center}
 #aimLabel{top:12%}#aimControls{bottom:8%;display:flex;gap:8px}#aimOK{flex:1}
+#panel label{display:block;margin:10px 0;line-height:1.35}
+#panel input[type=checkbox]{display:inline-block;width:19px;height:19px;vertical-align:middle;accent-color:#caff58;margin:0 6px 0 0}
+#target[hidden],#visor[hidden]{display:none!important}
+main:has(#visor:not([hidden])) #nav{opacity:0!important;pointer-events:none!important;z-index:0!important}
+#visor:not([hidden]){position:fixed;inset:0;display:block;z-index:12000;pointer-events:auto;text-align:center;color:#fff;text-shadow:0 1px 4px #000}
+#vNote,#vPanel{position:absolute;left:50%;transform:translateX(-50%);border-radius:20px;background:#0c1c25a6;padding:10px;width:min(94vw,420px)}
+#vNote{top:max(14px,env(safe-area-inset-top));width:max-content;max-width:94vw;font-weight:700;font-size:15px}
+#vPanel{bottom:max(14px,env(safe-area-inset-bottom));max-height:44dvh;overflow:auto}
+#visor[data-up=yes] #vPanel{top:max(14px,env(safe-area-inset-top));bottom:auto}
+#visor[data-up=yes] #vNote{top:auto;bottom:max(14px,env(safe-area-inset-bottom))}
+#vSight{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22px;height:22px;border:2px solid white;box-shadow:0 0 3px #000;border-radius:50%}
+#vSight:before,#vSight:after{content:"";position:absolute;top:50%;width:18vw;height:1px;background:white;box-shadow:0 1px 2px black}
+#vSight:before{right:28px}#vSight:after{left:28px}
+.vRow{display:flex;align-items:center;gap:6px;margin:3px 0}
+#vPanel button,#verticalQuickValue{flex:1;min-width:0;width:auto;margin:0;font-size:14px;padding:8px 2px;min-height:42px;border-radius:13px;background:#11252dde;color:white;border:1px solid #ffffff44}
+#verticalQuickValue{font-size:20px;font-weight:800;background:none;border:none}
+#vPanel #vSave{background:#caff58;color:#10242a}
+#vPanel #verticalQuick{width:100%;margin:0;accent-color:#caff58;height:42px;touch-action:none}

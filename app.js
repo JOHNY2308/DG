@@ -1,23 +1,66 @@
-import {clampPitch,teeVisibility} from './ar-calibration.js?v=410';
-import {fit,calibrate,xy} from './park-calibration.js?v=410';
-import {distance,bearing,normalize,cycle} from './core.js?v=410';
-import {wrap,norm,pose,quaternionPose} from './sensors.js?v=410';
-import {destinationPoint,localTeeFromHit} from './placement.js?v=410';
-import {CHECKPOINT_KEY,encodeCheckpoint,decodeCheckpoint} from './checkpoint.js?v=410';
-import {validateFloorMemory} from './floor-memory.js?v=410';
-import {readParks,complete,LAYER_KEY} from './park-store.js?v=410';
-import {tileURL,credit} from './map-layer.js?v=410';
-import {initParkEditor} from './park-editor.js?v=410';
-import {readPatch,writePatch,applyPatch,importPatch,mergePatch} from './field-patches.js?v=410';
-import {initFieldEditor} from './field-editor.js?v=410';
-import {gpsSample,freshGPS,assessGPS,localStep,heightOf,validHeight,signedHeight} from './positioning.js?v=410';
-import {liteCamera,xrCamera,project,hitTarget} from './field-geometry.js?v=410';
+import {clampPitch,teeVisibility} from './ar-calibration.js?v=420';
+import {fit,calibrate,xy} from './park-calibration.js?v=420';
+import {distance,bearing,normalize,cycle} from './core.js?v=420';
+import {wrap,norm,pose,quaternionPose} from './sensors.js?v=420';
+import {destinationPoint,localTeeFromHit} from './placement.js?v=420';
+import {CHECKPOINT_KEY,encodeCheckpoint,decodeCheckpoint} from './checkpoint.js?v=420';
+import {validateFloorMemory} from './floor-memory.js?v=420';
+import {readParks,complete,LAYER_KEY} from './park-store.js?v=420';
+import {tileURL,credit} from './map-layer.js?v=420';
+import {initParkEditor} from './park-editor.js?v=420';
+import {readPatch,writePatch,applyPatch,importPatch,mergePatch} from './field-patches.js?v=420';
+import {initFieldEditor} from './field-editor.js?v=420';
+import {gpsSample,freshGPS,assessGPS,localStep,heightOf,validHeight,signedHeight} from './positioning.js?v=420';
+import {liteCamera,xrCamera,project,hitTarget} from './field-geometry.js?v=420';
 
 const $=id=>document.getElementById(id), video=$('camera'),canvas=$('ar'),c=canvas.getContext('2d');let active=false,stream,watch,absoluteSensor,heading=null,pitch=0,source='',last=0,rawRelative=null,offset=null,relativeLast=0,accuracy=null,target=90,index=0,phase=0,session=0;let raw='';let xrHeading=null;let localPristine=true,localEpoch=0,virtualMotion={east:0,north:0};let xrRunning=false,simRevision=0,mode='none',xrController=null,trackingActive=false,trackingEpoch=0;
 let realPosition=null,simPosition=null,simMode='local',demoAnchor=null,zoom=17,mapCenter=null;let holes=[],route=[],demo=true,position=null,arrived=false,mapOpen=false,loading=0;
 let verticalCalibration=clampPitch(localStorage.getItem("dg-vertical-calibration")??0),smartTargets=localStorage.getItem("dg-smart-targets")!=="0";
-function syncARCalibration(){for(const id of ["verticalCalibration","verticalQuick"]){$(id).value=verticalCalibration}for(const id of ["verticalValue","verticalQuickValue"])$(id).textContent=verticalCalibration.toFixed(1)+"°";$("smartTargets").checked=smartTargets}
-for(const id of ["verticalCalibration","verticalQuick"])$(id).oninput=e=>{verticalCalibration=clampPitch(e.target.value);localStorage.setItem("dg-vertical-calibration",verticalCalibration);syncARCalibration()};$("verticalReset").onclick=()=>{$("verticalCalibration").value=0;$("verticalCalibration").oninput({target:$("verticalCalibration")})};$("smartTargets").onchange=()=>{smartTargets=$("smartTargets").checked;localStorage.setItem("dg-smart-targets",smartTargets?"1":"0")};syncARCalibration();
+function syncARCalibration(){for(const id of ["verticalQuick"]){$(id).value=verticalCalibration}for(const id of ["verticalValue","verticalQuickValue"])$(id).textContent=verticalCalibration.toFixed(1)+"°";$("smartTargets").checked=smartTargets}
+let savedAngle=null,fadeIndex=1
+function previewAngle(n){
+ verticalCalibration=clampPitch(Math.round(n*10)/10)
+ syncARCalibration()
+}
+function openVisor(){
+ if(savedAngle!==null)return
+ savedAngle=verticalCalibration
+ $('panel').close()
+ $('visor').hidden=false
+}
+function endVisor(save=false){
+ if(savedAngle===null)return
+ if(save){
+  localStorage.setItem('dg-vertical-calibration',String(verticalCalibration))
+  logAction('Общая высота меток',{before:savedAngle,after:verticalCalibration})
+ }else previewAngle(savedAngle)
+ savedAngle=null
+ $('visor').hidden=true
+}
+$('vOpen').onclick=$('vQuick').onclick=openVisor
+$('verticalQuick').oninput=e=>previewAngle(+e.target.value)
+$('vUp').onclick=()=>previewAngle(verticalCalibration+.1)
+$('vDown').onclick=()=>previewAngle(verticalCalibration-.1)
+$('verticalReset').onclick=()=>previewAngle(0)
+$('vSave').onclick=()=>endVisor(true)
+$('vCancel').onclick=()=>endVisor()
+$('vFade').onclick=()=>{
+ const pct=[30,65,95][fadeIndex=(fadeIndex+1)%3]
+ $('vPanel').style.backgroundColor='rgba(12,28,37,'+pct/100+')'
+ $('vFade').textContent='Фон '+pct+'%'
+}
+$('vMove').onclick=()=>{
+ const up=$('visor').dataset.up!=='yes'
+ $('visor').dataset.up=up?'yes':'no'
+ $('vMove').textContent=up?'Панель ↓':'Панель ↑'
+}
+function targetInfo(){
+ const p=route[index]?.[phase?'basket':'tee']
+ const auto=!!(position&&p)
+ $('target').hidden=auto
+ $('targetText').textContent=auto?'Направление к цели · '+Math.round(bearing(position,p))%360+'° от севера · автоматически':'Направление без позиции · '+$('target').value+'° от севера'
+}
+$("smartTargets").onchange=()=>{smartTargets=$("smartTargets").checked;localStorage.setItem("dg-smart-targets",smartTargets?"1":"0")};syncARCalibration();
 let lastCheckpoint=0,floorMemory=null,demoBase=[];
 let positionMode='auto',rawGPS=null,lastGoodGPS=null,gpsWhy='Ожидаем GPS',gpsStreak=0,anchorRevision=0,playerElevation=0,elevationKnown=false,localNeedsAnchor=false,xrTrack='none',mapPick=false,mapCandidate=null;
 
@@ -50,7 +93,7 @@ function resumeFloorMessage(){return canRestoreFloor()?'Высота пола с
 $('fastFloor').checked=localStorage.getItem('dg-fast-floor')!=='0';
 $('fastFloor').onchange=()=>{localStorage.setItem('dg-fast-floor',$('fastFloor').checked?'1':'0');saveCheckpoint(true)};
 export function handleXREnd({reason='interrupted',message='',roundId}={}){
- if(roundId!==undefined&&roundId!==session)return;$("aimOverlay").hidden=true;$("fixDialog").close();if(positionMode==='local'){localNeedsAnchor=true;xrTrack='lost'}xrHeading=null;northCommand=null;if(baseHeading===null)manualNorth=false;if(!active||reason==='stopped'){setMode('none');return}
+ if(roundId!==undefined&&roundId!==session)return;endVisor();$("aimOverlay").hidden=true;$("fixDialog").close();if(positionMode==='local'){localNeedsAnchor=true;xrTrack='lost'}xrHeading=null;northCommand=null;if(baseHeading===null)manualNorth=false;if(!active||reason==='stopped'){setMode('none');return}
  if(reason==='lite'){switchToLite();return}
  stopCamera('paused');$('panel').close();$('mapDialog').close();$('holeDialog').close();mapOpen=false;setMode('pro-paused');
  $('resumeDetail').textContent=reason==='error'?'AR Pro не запустилась. '+(message||'Попробуйте ещё раз.'):'Браузер завершил AR-сессию. Ти, цель и прогресс сохранены. '+resumeFloorMessage();
@@ -197,7 +240,7 @@ function begin(isDemo,resume,spatial=false){
  if(mode==='pro-paused')$('resumeDetail').textContent='Раунд восстановлен после перезагрузки. '+resumeFloorMessage();
  updateNavigation();syncModeUI();save();startTracking();if(mode==='lite')camera();syncWakeLock();
 }
-$('simToggle').onclick=()=>{$('sim').hidden=!$('sim').hidden};$('settings').onclick=()=>openPanel('panel');$('close').onclick=()=>$('panel').close();$('retry').onclick=()=>{if(mode==='lite')camera(true);else $('cameraStatus').textContent='Камера управляется AR Pro. Для перезапуска возобновите AR Pro или выберите AR Lite.'};$('target').oninput=e=>target=+e.target.value;$('calibrate').onclick=()=>{$('panel').close();openNorth()};function selectTarget(nextPhase,voice=true){if(!route[index])return;phase=nextPhase;arrived=false;localPristine=false;save();updateNavigation();if(voice)announce(phase?'К корзине':'К ти');}
+$('simToggle').onclick=()=>{$('sim').hidden=!$('sim').hidden};$('settings').onclick=()=>{targetInfo();openPanel('panel')};$('close').onclick=()=>$('panel').close();$('retry').onclick=()=>{if(mode==='lite')camera(true);else $('cameraStatus').textContent='Камера управляется AR Pro. Для перезапуска возобновите AR Pro или выберите AR Lite.'};$('target').oninput=e=>{target=+e.target.value;targetInfo()};$('calibrate').onclick=()=>{$('panel').close();openNorth()};function selectTarget(nextPhase,voice=true){if(!route[index])return;phase=nextPhase;arrived=false;localPristine=false;save();updateNavigation();if(voice)announce(phase?'К корзине':'К ти');}
 $('teeTarget').onclick=()=>selectTarget(0);$('basketTarget').onclick=()=>selectTarget(1);
 $('next').onclick=()=>{if(phase===0){selectTarget(1);return}if(index+1>=route.length){if(!demo)localStorage.removeItem('dg15-round');stop();return}index++;phase=0;arrived=false;localPristine=false;save();updateNavigation();announce('Следующая ти')};
 function updateNavigation(){const h=route[index];if(!h)return;const set=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value};
@@ -210,7 +253,7 @@ refreshPositionUI();
 $('next').classList.toggle('basket-phase',!!phase);set('next',phase?(index+1===route.length?'Завершить раунд ✓':'Следующая ти →'):'Я на ти → к корзине');set('resumeSummary','ТИ '+h.number+' · цель: '+(phase?'корзина':'ти')+' · '+indexLabel());saveCheckpoint();}
 function indexLabel(){return (index+1)+'/'+route.length}
 
-function stop(){$("fixDialog").close();$("aimOverlay").hidden=true;field.close(true);active=false;session++;clearCheckpoint();$('positionDialog').close();mapPick=false;mapCandidate=null;$('mapPositionPick').hidden=true;$('northDialog').close();$('testGuide').close();navHits=[];cancelHold();xrController?.end('stopped');stopCamera('idle');stopTracking();setMode('none');syncWakeLock();$('panel').close();$('mapDialog').close();$('holeDialog').close();mapOpen=false;$('nav').hidden=true;$('setup').hidden=false;$('resume').hidden=!localStorage.getItem('dg15-round')}
+function stop(){endVisor();$("fixDialog").close();$("aimOverlay").hidden=true;field.close(true);active=false;session++;clearCheckpoint();$('positionDialog').close();mapPick=false;mapCandidate=null;$('mapPositionPick').hidden=true;$('northDialog').close();$('testGuide').close();navHits=[];cancelHold();xrController?.end('stopped');stopCamera('idle');stopTracking();setMode('none');syncWakeLock();$('panel').close();$('mapDialog').close();$('holeDialog').close();mapOpen=false;$('nav').hidden=true;$('setup').hidden=false;$('resume').hidden=!localStorage.getItem('dg15-round')}
 $('back').onclick=()=>{if(field.isActive()&&!field.close())return;stop()};
 document.addEventListener('visibilitychange',()=>{
  if(!active)return;
@@ -320,7 +363,7 @@ function applyFix(aim){
 $('aimOK').onclick=()=>applyFix(true)
 $('fixOnly').onclick=()=>applyFix(false)
 
-function refreshPositionUI(){
+function refreshPositionUI(){if($('panel').open)targetInfo();
  const local=positionMode==='local',ready=mode==='pro-active'&&xrTrack==='tracking'&&!localNeedsAnchor;
  const posLabel=local?(ready?'AR без GPS':localNeedsAnchor?'Нужна привязка':'Точка зафиксирована'):positionMode==='gps'?'GPS вручную':'GPS авто';
  setTextIfChanged('gps',posLabel+(local||accuracy===null?'':' · ±'+Math.round(accuracy)+' м'));
@@ -379,8 +422,8 @@ function unmerc(p,z){let n=256*2**z;return [Math.atan(Math.sinh(Math.PI*(1-2*p[1
 function openPanel(id){const el=$(id);if(!el.open){if(xrRunning)el.show();else el.showModal()}}
 function openMap(){mapOpen=true;mapCenter=mapPick?(position??route[index]?.tee):null;openPanel('mapDialog');drawMap()}$('mapClose').onclick=()=>$('mapDialog').close();$('mapDialog').onclose=()=>{mapOpen=false;mapPick=false;mapCandidate=null;$('mapPositionPick').hidden=true};$('zoomIn').onclick=()=>{zoom=Math.min(19,zoom+1);drawMap()};$('zoomOut').onclick=()=>{zoom=Math.max(3,zoom-1);drawMap()};$('centerMap').onclick=()=>{mapCenter=null;drawMap()};let tileKey='',drag=null;let osm=$('osm');osm.onpointerdown=e=>{if(e.target.closest('button,a'))return;drag=[e.clientX,e.clientY,merc(mapCenter??position??route[index].tee,zoom)];osm.setPointerCapture(e.pointerId)};osm.onpointermove=e=>{if(!drag)return;mapCenter=unmerc([drag[2][0]-e.clientX+drag[0],drag[2][1]-e.clientY+drag[1]],zoom);drawMap()};osm.onpointerup=e=>{if(mapPick&&drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<8){const r=osm.getBoundingClientRect(),c=merc(mapCenter??position??route[index].tee,zoom);mapCandidate=unmerc([c[0]+e.clientX-r.left-osm.clientWidth/2,c[1]+e.clientY-r.top-osm.clientHeight/2],zoom);$('mapPickConfirm').disabled=false;$('mapPickText').textContent='Положение выбрано · подтвердите';drawMap()}drag=null};osm.onpointercancel=()=>drag=null;osm.onwheel=e=>{e.preventDefault();zoom=Math.max(3,Math.min(19,zoom+(e.deltaY<0?1:-1)));drawMap()};
 function drawMap(){if(!route.length||!route[index].tee)return;let w=osm.clientWidth,h=osm.clientHeight;if(!w||!h)return;let center=merc(mapCenter??position??route[index].tee,zoom),left=center[0]-w/2,top=center[1]-h/2,tx=Math.floor(left/256),ty=Math.floor(top/256),nx=Math.ceil((left+w)/256),ny=Math.ceil((top+h)/256),key=[mapLayer,zoom,tx,ty,nx,ny].join(':');let tiles=$('tiles');if(key!==tileKey){tileKey=key;tiles.replaceChildren();let n=2**zoom;for(let x=tx;x<nx;x++)for(let y=ty;y<ny;y++){if(y<0||y>=n)continue;let im=new Image();im.src=tileURL(mapLayer,zoom,x,y);im.dataset.x=x;im.dataset.y=y;im.alt='';tiles.append(im)}}for(let im of tiles.children){im.style.left=(+im.dataset.x*256-left)+'px';im.style.top=(+im.dataset.y*256-top)+'px'}let el=$('mapOverlay'),g=el.getContext('2d');el.width=w*2;el.height=h*2;g.scale(2,2);let xy=p=>{let q=merc(p,zoom);return [q[0]-left,q[1]-top]};function dot(p,col,r,label){let [x,y]=xy(p);g.fillStyle=col;g.strokeStyle='#18262d';g.lineWidth=2;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.stroke();if(label){g.fillStyle='#172015';g.font='bold 10px system-ui';g.textAlign='center';g.fillText(label,x,y+3)}}route.forEach(q=>{let a=xy(q.tee),b=xy(q.basket);g.strokeStyle='#729a27';g.lineWidth=2;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke();dot(q.tee,'#caff58',9,q.number);dot(q.basket,'#50e5ff',5)});if(rawGPS&&positionMode==='local'&&!demo)dot(rawGPS.point,'#f4af45',5);if(position)dot(position,'#2196ff',7);if(mapPick&&mapCandidate)dot(mapCandidate,'#f7f7ff',9);const selected=route[index];dot(selected.tee,'#caff58',12,selected.number);dot(selected.basket,'#50e5ff',9,selected.number);const [x,y]=xy(phase?selected.basket:selected.tee);g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(x,y,16,0,2*Math.PI);g.stroke()}
-import('./xr.js?v=410').then(m=>m.initXR({pauseCamera:pauseForXR,resumeCamera:handleXREnd,onSessionReady:markXRReady,rememberFloor,beginDemo:()=>begin(true,null,true),navFrame:renderNavHits,reportTracking:trackLocal,reportElevation:reportLocalElevation,fieldFrame:(pose,offset,floor)=>{if(field.isActive()){return field.render(pose&&position?xrCamera(pose,offset,floor,$('fieldCanvas').clientWidth,$('fieldCanvas').clientHeight,verticalCalibration):null)}},state:()=>({verticalCalibration,smartTargets,fieldMode:field.isActive(),active,demo,position,positionMode,anchorRevision,simRevision,rawGPS,gpsWhy,xrTrack,playerElevation,elevationKnown,localNeedsAnchor,heading,source,manualNorth,northCommand,fresh:heading!==null&&performance.now()-last<2500,hole:route[index],phase,simMode,localPristine,localEpoch,virtualMotion,mode,roundId:session,floorMemory,fastFloor:$('fastFloor').checked}),placeLocalTee:({viewer,hit,offset})=>{if(!active||!demo||simMode!=='local'||!position||!route[index])return null;const h=localTeeFromHit(position,route[index],viewer,hit,offset);route[index]=h;demoBase=demoBase.map(b=>String(b.number)===String(h.number)?cloneRoute([h])[0]:b);localPristine=false;arrived=false;mapCenter=null;updateNavigation();saveCheckpoint(true);return h},reportHeading:(a)=>{xrHeading=a},movePhysical:(az,m)=>{if(position&&!localNeedsAnchor){localPristine=false;position=localStep(position,az,m);if(demo)simPosition=position;}},alignLocal:()=>{if(demo&&simMode==='local'&&localPristine)makeLocal()}})).then(controller=>{xrController=controller}).catch(e=>{$('xrStatus').textContent=e.message; if(mode==='pro-paused')$('resumeDetail').textContent='AR Pro не загрузилась: '+e.message});
-const BUILD='4.1.0';
+import('./xr.js?v=420').then(m=>m.initXR({pauseCamera:pauseForXR,resumeCamera:handleXREnd,onSessionReady:markXRReady,rememberFloor,beginDemo:()=>begin(true,null,true),navFrame:renderNavHits,reportTracking:trackLocal,reportElevation:reportLocalElevation,fieldFrame:(pose,offset,floor)=>{if(field.isActive()){return field.render(pose&&position?xrCamera(pose,offset,floor,$('fieldCanvas').clientWidth,$('fieldCanvas').clientHeight,verticalCalibration):null)}},state:()=>({verticalCalibration,smartTargets,fieldMode:field.isActive(),active,demo,position,positionMode,anchorRevision,simRevision,rawGPS,gpsWhy,xrTrack,playerElevation,elevationKnown,localNeedsAnchor,heading,source,manualNorth,northCommand,fresh:heading!==null&&performance.now()-last<2500,hole:route[index],phase,simMode,localPristine,localEpoch,virtualMotion,mode,roundId:session,floorMemory,fastFloor:$('fastFloor').checked}),placeLocalTee:({viewer,hit,offset})=>{if(!active||!demo||simMode!=='local'||!position||!route[index])return null;const h=localTeeFromHit(position,route[index],viewer,hit,offset);route[index]=h;demoBase=demoBase.map(b=>String(b.number)===String(h.number)?cloneRoute([h])[0]:b);localPristine=false;arrived=false;mapCenter=null;updateNavigation();saveCheckpoint(true);return h},reportHeading:(a)=>{xrHeading=a},movePhysical:(az,m)=>{if(position&&!localNeedsAnchor){localPristine=false;position=localStep(position,az,m);if(demo)simPosition=position;}},alignLocal:()=>{if(demo&&simMode==='local'&&localPristine)makeLocal()}})).then(controller=>{xrController=controller}).catch(e=>{$('xrStatus').textContent=e.message; if(mode==='pro-paused')$('resumeDetail').textContent='AR Pro не загрузилась: '+e.message});
+const BUILD='4.2.0';
 let refreshing=false;
 async function checkUpdate(manual=false){if(active&&!manual)return;try{const r=await fetch('./version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const v=await r.json();if(v.version!==BUILD){if(manual||confirm('Доступна версия '+v.version+'. Обновить приложение?')){const u=new URL(location.href);u.searchParams.set('v',v.version);u.searchParams.set('t',Date.now());saveCheckpoint(true);location.replace(u.href);}}else if(manual){alert('Установлена актуальная версия '+BUILD)}}catch(e){if(manual)alert('Не удалось проверить обновление: '+e.message)}}
 $('refreshApp').onclick=()=>checkUpdate(true);
