@@ -1,9 +1,9 @@
-import {updateGround,updateHeading,groundConfidence} from './terrain.js?v=310';
-import {distance,bearing} from './core.js?v=310';
-import {worldVector,geoVector} from './spatial.js?v=310';
-import {FloorScanner,isFloorCandidate} from './floor-scan.js?v=310';
-import {makeTeeAnchor,anchoredPosition} from './placement.js?v=310';
-import {validateFloorMemory,captureFloorMemory,restoreFloorEstimate,compareFloorEstimate} from './floor-memory.js?v=310';
+import {updateGround,updateHeading,groundConfidence} from './terrain.js?v=320';
+import {distance,bearing} from './core.js?v=320';
+import {worldVector,geoVector} from './spatial.js?v=320';
+import {FloorScanner,isFloorCandidate} from './floor-scan.js?v=320';
+import {makeTeeAnchor,anchoredPosition} from './placement.js?v=320';
+import {validateFloorMemory,captureFloorMemory,restoreFloorEstimate,compareFloorEstimate} from './floor-memory.js?v=320';
 export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rememberFloor=()=>{},beginDemo,state,movePhysical,alignLocal,reportHeading,placeLocalTee=()=>null,fieldFrame=()=>{},loadThree=()=>import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js')}){
  const $=id=>document.getElementById(id), start=$('xrStart'), nav=$('xrNav'), status=$('xrStatus'), resumeButton=$('resumeXR'), tools=$('xrTools'), hint=$('xrHint'), diag=$('xrDiag');
  let T,supported=false;try{supported=!!navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar');if(supported)T=await loadThree()}catch(e){status.textContent=e.message}
@@ -54,6 +54,44 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
  const beam=new T.Group();group.add(beam);for(let i=0;i<4;i++){const mesh=new T.Mesh(new T.CylinderGeometry(.065+i*.055,.065+i*.055,8,32,1,true),new T.MeshBasicMaterial({color:0xcaff58,transparent:true,opacity:.085-i*.017,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}));mesh.position.y=4;beam.add(mesh)}
  const basket=new T.Group();basket.name='basket';scene.add(basket);const metal=new T.MeshBasicMaterial({color:0x50e5ff,wireframe:true});for(const [r1,r2,h,y] of [[.035,.035,1.5,.75],[.32,.22,.25,.85],[.29,.29,.12,1.45],[.26,.12,.48,1.17]]){const m=new T.Mesh(new T.CylinderGeometry(r1,r2,h,20),metal);m.position.y=y;basket.add(m)}
  const blueBeam=beam.clone(true);blueBeam.children.forEach(m=>{m.material=m.material.clone();m.material.color.setHex(0x50e5ff)});blueBeam.name='basketBeam';scene.add(blueBeam);basket.visible=blueBeam.visible=false;
+ // Field editor reuses the actual navigation meshes, rather than drawing a
+ // different schematic on top of the XR camera. Only the selection is 2D.
+ const fieldWorld=new T.Group();fieldWorld.name='fieldWorld';fieldWorld.visible=false;scene.add(fieldWorld);
+ const fieldObjects=new Map();
+ const scaleBeam=(node,m)=>{const width=Math.max(1,Math.min(12,m/12));node.scale.set(width,Math.max(1,Math.min(3,m/45)),width)};
+ const paintTeeLabel=(ctx,texture,h)=>{ctx.clearRect(0,0,512,1024);ctx.fillStyle='#d8ff80';ctx.textAlign='center';ctx.font='bold 180px sans-serif';ctx.fillText(String(h.number).padStart(2,'0'),256,480);ctx.font='bold 60px sans-serif';ctx.fillText('PAR '+h.par+' · '+h.length+' м',256,590);texture.needsUpdate=true};
+ function renderFieldWorld(data,viewer,offset,floor){
+  fieldWorld.visible=!!(data&&Number.isFinite(offset)&&Number.isFinite(floor));
+  for(const entry of fieldObjects.values())entry.root.visible=false;
+  if(!fieldWorld.visible)return;
+  for(const item of data.items){
+   const {number,k,p,hole,showIcon,beam:showBeam}=item,key=k+':'+number;
+   let entry=fieldObjects.get(key);
+   if(!entry){
+    const root=new T.Group();root.name='field-'+k+'-'+number;
+    const icon=(k==='tee'?pad:basket).clone(true),pillar=(k==='tee'?beam:blueBeam).clone(true);
+    root.add(icon,pillar);fieldWorld.add(root);
+    entry={root,icon,pillar,labelKey:null};
+    if(k==='tee'){
+     const cv=document.createElement('canvas');cv.width=512;cv.height=1024;
+     const texture=new T.CanvasTexture(cv),labelMesh=icon.children.at(-1);
+     labelMesh.material=labelMesh.material.clone();labelMesh.material.map=texture;
+     entry.ctx=cv.getContext('2d');entry.texture=texture;
+    }
+    fieldObjects.set(key,entry);
+   }
+   const m=distance(data.origin,p),[x,z]=worldVector(bearing(data.origin,p),m,offset);
+   entry.root.position.set(viewer.x+x,floor,viewer.z+z);entry.root.visible=true;
+   // Both parts share a parent: the luminous pillar moves with the basket or tee.
+   entry.icon.position.set(0,0,0);entry.icon.visible=showIcon;
+   entry.pillar.position.set(0,0,k==='tee'?-1.35:0);entry.pillar.visible=showBeam;scaleBeam(entry.pillar,m);
+   entry.root.rotation.y=k==='tee'?-(bearing(p,hole.basket)+offset)*Math.PI/180:0;
+   if(k==='tee'){
+    const labelKey=[hole.number,hole.par,hole.length].join(':');
+    if(entry.labelKey!==labelKey){paintTeeLabel(entry.ctx,entry.texture,hole);entry.labelKey=labelKey}
+   }
+  }
+ }
  const arrows=[];for(let i=0;i<3;i++){const sh=new T.Shape();sh.moveTo(-.22,0);sh.lineTo(0,.24);sh.lineTo(.22,0);sh.lineTo(.22,-.1);sh.lineTo(0,.13);sh.lineTo(-.22,-.1);sh.closePath();const m=new T.Mesh(new T.ShapeGeometry(sh).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xcaff58,side:T.DoubleSide,transparent:true,opacity:.8}));scene.add(m);arrows.push(m)}
  const scanner=new FloorScanner(),scanPanel=$('floorScanPanel'),stageEl=$('floorStage'),instruction=$('floorInstruction'),measure=$('floorMeasure'),progress=$('floorProgress'),confirmBtn=$('floorConfirm');
  let initialized=false,floor=null,confirmedFloor=null,offset=null,previous=null,key='',frames=0,hits=0,lastUI=0,lastFrame=0,groundPoint=null,groundSamples=[],manualAlign=false,lastViewer=null,lastViewerAt=0,lastGoodYaw=null,markerUntil=0,confirmedAt=0,localAnchor=null,showReference=false,pendingPlacement=false,floorMode='none',restorePending=null,restoreMethod='',mismatch=null,mismatchUntil=0,lastBrowserFloor=null;
@@ -61,7 +99,7 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
  const setFloorMode=mode=>{floorMode=mode;hint.dataset.floor=mode};
  const syncReferenceUI=()=>{const el=$('xrShowMark');el.setAttribute('aria-pressed',String(showReference));setText(el,showReference?'Скрыть точку замера':'Показать точку замера')};
  const syncPlacementUI=(st)=>{$('teeOnFloor').hidden=!(st.demo&&st.simMode==='local'&&floor!==null&&scanner.snapshot().stage==='confirmed');$('teeOnFloor').disabled=!lastViewer||floor===null};
- const hideNavigation=()=>{group.visible=basket.visible=blueBeam.visible=false;arrows.forEach(a=>a.visible=false)};
+ const hideNavigation=()=>{fieldWorld.visible=false;group.visible=basket.visible=blueBeam.visible=false;arrows.forEach(a=>a.visible=false)};
  const setScanUI=(snap,viewer,lost=false)=>{
   const stage=lost?'lost':snap.stage;
   if(scanPanel.dataset.stage!==stage)scanPanel.dataset.stage=stage;
@@ -194,10 +232,10 @@ export async function initXR({pauseCamera,resumeCamera,onSessionReady=()=>{},rem
   }else groundSamples=[];
   if(previous&&st.demo){const dx=p.x-previous[0],dz=p.z-previous[1];if(Math.hypot(dx,dz)<1){const [az,m]=geoVector(dx,dz,offset);if(m>.001)movePhysical(az,m)}}
   previous=[p.x,p.z];const now=state(),h=now.hole;const ready=!!(now.position&&h);syncPlacementUI(now);hideNavigation();if(floorMode==='restored')reticle.visible=false;else drawMarker(scanner.snapshot(),performance.now());
- if(now.fieldMode){fieldFrame(pose,offset,floor);renderer.render(scene,camera);return;}
+ if(now.fieldMode){renderFieldWorld(fieldFrame(pose,offset,floor),p,offset,floor);renderer.render(scene,camera);return;}
  if(ready){const dest=now.phase?h.basket:h.tee,d=distance(now.position,dest),az=bearing(now.position,dest);const place=(obj,point)=>{const m=distance(now.position,point),[x,z]=worldVector(bearing(now.position,point),m,offset);obj.position.set(p.x+x,floor,p.z+z);return m};let td=place(group,h.tee);const bd=place(basket,h.basket),locked=anchoredPosition(localAnchor,now,floor);
  if(locked){group.position.set(locked.x,locked.y,locked.z);td=Math.hypot(locked.x-p.x,locked.z-p.z)}
- group.visible=td<150;pad.visible=true;beam.visible=!now.phase;beam.position.z=-1.35;group.rotation.y=-(bearing(h.tee,h.basket)+offset)*Math.PI/180;basket.visible=bd<150;blueBeam.position.copy(basket.position);blueBeam.visible=!!now.phase&&bd<150;for(const [obj,m] of [[beam,td],[blueBeam,bd]]){const width=Math.max(1,Math.min(12,m/12));obj.scale.set(width,Math.max(1,Math.min(3,m/45)),width)}const k=[h.number,h.par,h.length].join(':');if(k!==key){key=k;g.clearRect(0,0,512,1024);g.fillStyle='#d8ff80';g.textAlign='center';g.font='bold 180px sans-serif';g.fillText(String(h.number).padStart(2,'0'),256,480);g.font='bold 60px sans-serif';g.fillText(`PAR ${h.par} · ${h.length} м`,256,590);tex.needsUpdate=true}arrows.forEach((a,i)=>{const m=2+i*2;a.visible=d>m+1;const [ax,az2]=worldVector(az,m,offset);a.position.set(p.x+ax,floor+.04,p.z+az2);a.rotation.y=-(az+offset)*Math.PI/180;a.material.color.setHex(now.phase?0x50e5ff:0xcaff58)})}
+ group.visible=td<150;pad.visible=true;beam.visible=!now.phase;beam.position.z=-1.35;group.rotation.y=-(bearing(h.tee,h.basket)+offset)*Math.PI/180;basket.visible=bd<150;blueBeam.position.copy(basket.position);blueBeam.visible=!!now.phase&&bd<150;for(const [obj,m] of [[beam,td],[blueBeam,bd]]){scaleBeam(obj,m)}const k=[h.number,h.par,h.length].join(':');if(k!==key){key=k;paintTeeLabel(g,tex,h)}arrows.forEach((a,i)=>{const m=2+i*2;a.visible=d>m+1;const [ax,az2]=worldVector(az,m,offset);a.position.set(p.x+ax,floor+.04,p.z+az2);a.rotation.y=-(az+offset)*Math.PI/180;a.material.color.setHex(now.phase?0x50e5ff:0xcaff58)})}
 
  if(time-lastUI>400){
    lastUI=time;const dest=now.hole&&(now.phase?now.hole.basket:now.hole.tee);

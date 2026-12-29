@@ -1,13 +1,13 @@
-import {bearing,distance,valid} from './core.js?v=310';
-import {destinationPoint} from './placement.js?v=310';
-import {project,moveByScreen,aimAtScreen,nudge} from './field-geometry.js?v=310';
-import {readPatch,changePoint,writePatch,removePoint,applyPatch} from './field-patches.js?v=310';
-import {videoFrame,crop,matchTemplate} from './basket-vision.js?v=310';
+import {bearing,distance,valid} from './core.js?v=320';
+import {destinationPoint} from './placement.js?v=320';
+import {project,moveByScreen,aimAtScreen,nudge} from './field-geometry.js?v=320';
+import {readPatch,changePoint,writePatch,removePoint,applyPatch} from './field-patches.js?v=320';
+import {videoFrame,crop,matchTemplate} from './basket-vision.js?v=320';
 export function initFieldEditor({state,onCommit,onExit=()=>{},exportPatch,openMap,openPro}){
  const $=id=>document.getElementById(id),canvas=$('fieldCanvas'),g=canvas.getContext('2d');
- let active=false,number=null,kind='basket',draft=null,anchor=null,drag=null,cam=null,markers=[],template=null,suggestion=null,paintAt=0,renderOrigin=null;
+ let active=false,number=null,kind='basket',draft=null,anchor=null,drag=null,cam=null,markers=[],template=null,suggestion=null,paintAt=0,renderOrigin=null,solo=false;
  canvas.addEventListener('beforexrselect',e=>e.preventDefault());$('fieldPanel').addEventListener('beforexrselect',e=>e.preventDefault());
- const layers={allTees:true,allBaskets:true,teeBeams:true,basketBeams:false};
+ const layers={allTees:true,allBaskets:true,teeBeams:true,basketBeams:true};
  const msg=t=>{$('fieldStatus').textContent=t};
  const selected=()=>state().route.find(h=>String(h.number)===String(number));
  const origin=()=>anchor??state().position;
@@ -19,6 +19,7 @@ export function initFieldEditor({state,onCommit,onExit=()=>{},exportPatch,openMa
  function sync(){
   const s=state(),h=selected();if(!h)return;const p=point(),o=origin(),m=valid(o)&&valid(p)?distance(o,p):null;
   $('fieldHole').value=String(number);$('fieldTee').setAttribute('aria-pressed',String(kind==='tee'));$('fieldBasket').setAttribute('aria-pressed',String(kind==='basket'));
+  $('fieldSolo').setAttribute('aria-pressed',String(solo));$('fieldSolo').textContent=solo?'Только цель':'Все цели';
   $('fieldSelection').textContent=(kind==='tee'?'ТИ ':'Корзина ')+number+' · '+(m===null?'—':m.toFixed(1)+' м')+(draft?' · предпросмотр':'');
   $('fieldShift').textContent=draft?'Сдвиг: '+distance(h[kind],draft).toFixed(1)+' м':'Изменения не ожидают подтверждения';
   $('fieldConfirmPoint').disabled=!draft||!s.base?.length;$('fieldCancelPoint').disabled=!draft;$('fieldUndoPoint').disabled=!readPatch(s.layout).changes.some(c=>c.number===String(number)&&c.kind===kind);
@@ -31,7 +32,7 @@ export function initFieldEditor({state,onCommit,onExit=()=>{},exportPatch,openMa
  }
  function open(){
   const s=state();if(!s.active||s.demo||!s.route.length)return false;
-  active=true;number=String(s.hole?.number??s.route[0].number);kind='basket';draft=anchor=drag=suggestion=cam=null;markers=[];template=null;
+  active=true;number=String(s.hole?.number??s.route[0].number);kind='basket';draft=anchor=drag=suggestion=cam=null;markers=[];template=null;solo=false;
   $('fieldHole').replaceChildren(...s.route.map(h=>new Option('Лунка '+h.number,String(h.number))));$('fieldPanel').hidden=false;canvas.hidden=false;document.body.classList.add('field-editing');const conflicts=s.base?.length?applyPatch(s.base,readPatch(s.layout)).conflicts.length:0;msg(conflicts?('Конфликт патча: '+conflicts+' точек пропущены. Проверьте и подтвердите новые координаты.'):'Выберите цель и перетащите её по камере. Дальность по умолчанию фиксирована.');sync();return true;
  }
  function close(force=false){if(!active)return true;if(!force&&!discard())return false;active=false;draft=anchor=drag=cam=suggestion=template=null;markers=[];canvas.hidden=true;$('fieldPanel').hidden=true;document.body.classList.remove('field-editing');onExit();return true}
@@ -40,29 +41,50 @@ export function initFieldEditor({state,onCommit,onExit=()=>{},exportPatch,openMa
  function undo(){const s=state();if(!confirm('Вернуть исходную координату выбранной точки?'))return;try{const p=removePoint(readPatch(s.layout),number,kind);writePatch(p);onCommit(p);clearPending();msg('Исходная координата восстановлена')}catch(e){msg(e.message)}}
  function render(nextCam){
   if(!active)return;if(!nextCam&&drag){draft=drag.previous;drag=null;sync()}cam=nextCam;const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const dpr=Math.min(globalThis.devicePixelRatio||1,2);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);markers=[];const s=state(),o=origin();renderOrigin=valid(o)?o.slice():null;
-  if(performance.now()-paintAt>350){paintAt=performance.now();if(!drag&&document.activeElement!==$('fieldRange'))sync();$('fieldTracking').textContent=cam?(cam.kind==='pro'?'AR Pro · проекция камеры':'AR Lite · приблизительная проекция')+(anchor?' · от ТИ':s.accuracy!=null?' · GPS ±'+Math.round(s.accuracy)+' м':' · GPS'):'Ожидаем камеру, компас и GPS';}
+  if(performance.now()-paintAt>350){paintAt=performance.now();if(!drag&&document.activeElement!==$('fieldRange'))sync();$('fieldTracking').textContent=cam?(cam.kind==='pro'?'AR Pro · настоящие 3D-объекты':'AR Lite · приблизительная проекция')+(anchor?' · от ТИ':s.accuracy!=null?' · GPS ±'+Math.round(s.accuracy)+' м':' · GPS'):'Ожидаем камеру, компас и GPS';}
   if(!cam||!renderOrigin)return;
-  const items=[];
-  for(const hole of s.route){for(const k of ['tee','basket']){const chosen=String(hole.number)===String(number)&&k===kind,showIcon=chosen||(k==='tee'?layers.allTees:layers.allBaskets),beam=k==='tee'?layers.teeBeams:layers.basketBeams;if(!showIcon&&!beam)continue;const p=chosen&&draft?draft:hole[k];if(!valid(p))continue;const base=project(cam,o,p,0),mid=project(cam,o,p,k==='tee'?0:1.15);if(!mid||mid.x< -80||mid.x>w+80||mid.y< -100||mid.y>h+100)continue;items.push({hole,k,p,base,mid,chosen,showIcon,beam})}}
-  items.sort((a,b)=>a.chosen?1:b.chosen?-1:b.mid.range-a.mid.range);
-  for(const a of items){const {hole,k,p,base,mid,chosen,showIcon,beam}=a,col=k==='tee'?'#caff58':'#50e5ff',x=mid.x,y=mid.y;
-   if(beam&&base){const top=project(cam,o,p,12);if(top){g.save();g.strokeStyle=col;g.globalAlpha=chosen?.82:.35;g.lineWidth=chosen?5:3;g.shadowColor=col;g.shadowBlur=15;g.beginPath();g.moveTo(base.x,base.y);g.lineTo(top.x,top.y);g.stroke();g.restore()}}
-   if(!showIcon)continue;g.save();g.strokeStyle=col;g.fillStyle=col;g.shadowColor='#080c11';g.shadowBlur=5;g.lineWidth=chosen?3:2;
+  const items=[],worldItems=[];
+  for(const hole of s.route){for(const k of ['tee','basket']){
+   const chosen=String(hole.number)===String(number)&&k===kind;
+   const showIcon=chosen||(!solo&&(k==='tee'?layers.allTees:layers.allBaskets));
+   const beam=(chosen&&cam.kind==='pro')||(!solo&&(k==='tee'?layers.teeBeams:layers.basketBeams));
+   if(!showIcon&&!beam)continue;
+   const p=chosen&&draft?draft:hole[k];if(!valid(p))continue;
+   const m=distance(o,p),scale=Math.max(1,Math.min(3,m/45)),beamPoint=k==='tee'&&valid(hole.basket)?destinationPoint(p,bearing(p,hole.basket),1.35):p;
+   const base=project(cam,o,p,0),mid=project(cam,o,p,k==='tee'?0:1.15),beamBase=beam?project(cam,o,beamPoint,0):null,beamTop=beam?project(cam,o,beamPoint,cam.kind==='pro'?8*scale:12):null;
+   if(cam.kind==='pro')worldItems.push({number:String(hole.number),hole,k,p,showIcon,beam,chosen});
+   if(!mid&&!beamBase&&!beamTop)continue;
+   items.push({hole,k,p,base,mid,chosen,showIcon,beam,beamBase,beamTop,m});
+  }}
+  items.sort((a,b)=>a.chosen?1:b.chosen?-1:b.m-a.m);
+  for(const a of items){const {hole,k,base,mid,chosen,showIcon,beam,beamBase,beamTop,m}=a,col=k==='tee'?'#caff58':'#50e5ff';
+   if(cam.kind==='pro'){
+    // WebXR draws the real 3D geometry. The canvas is only hit testing, labels and selection.
+    const x=mid?.x??beamBase?.x??beamTop.x,y=mid?.y??beamBase?.y??beamTop.y;
+    if(chosen||showIcon){g.save();const label=(k==='tee'?'ТИ ':'К ')+hole.number+' · '+Math.round(m)+' м';g.font=(chosen?'bold 13px':'600 11px')+' system-ui';g.textAlign='center';const width=g.measureText?.(label)?.width??label.length*7;g.fillStyle='#102029dc';g.fillRect(x-width/2-5,y-37,width+10,18);g.fillStyle=col;g.fillText(label,x,y-24);if(chosen&&mid){g.strokeStyle='#fff';g.setLineDash([4,3]);g.beginPath();g.arc(x,y,22,0,Math.PI*2);g.stroke();g.setLineDash([])}g.restore()}
+    markers.push({number:String(hole.number),kind:k,x,y,beamBase,beamTop,showIcon});continue;
+   }
+   if(!mid)continue;const x=mid.x,y=mid.y;
+   if(beam&&base&&beamTop){g.save();g.strokeStyle=col;g.globalAlpha=chosen?.82:.35;g.lineWidth=chosen?5:3;g.shadowColor=col;g.shadowBlur=15;g.beginPath();g.moveTo(base.x,base.y);g.lineTo(beamTop.x,beamTop.y);g.stroke();g.restore()}
+   if(!showIcon){if(beamBase&&beamTop)markers.push({number:String(hole.number),kind:k,x,y,beamBase,beamTop,showIcon});continue}g.save();g.strokeStyle=col;g.fillStyle=col;g.shadowColor='#080c11';g.shadowBlur=5;g.lineWidth=chosen?3:2;
    if(k==='tee'){g.beginPath();g.moveTo(x-15,y-4);g.lineTo(x+15,y-4);g.lineTo(x+20,y+7);g.lineTo(x-20,y+7);g.closePath();g.stroke()}else{g.beginPath();g.ellipse(x,y-5,10,4,0,0,7);g.moveTo(x-10,y-5);g.lineTo(x-5,y+7);g.lineTo(x+5,y+7);g.lineTo(x+10,y-5);g.moveTo(x,y+7);g.lineTo(x,y+15);g.stroke()}
    if(chosen){g.strokeStyle='#fff';g.setLineDash([4,3]);g.beginPath();g.arc(x,y,22,0,7);g.stroke();g.setLineDash([])}
-   const label=(k==='tee'?'ТИ ':'К ')+hole.number+' · '+Math.round(mid.range)+' м';g.font=(chosen?'bold 13px':'600 11px')+' system-ui';g.textAlign='center';g.fillStyle='#102029dc';const width=g.measureText?.(label)?.width??label.length*7;g.fillRect(x-width/2-5,y-37,width+10,18);g.fillStyle=col;g.fillText(label,x,y-24);g.restore();markers.push({number:String(hole.number),kind:k,x,y});
+   const label=(k==='tee'?'ТИ ':'К ')+hole.number+' · '+Math.round(mid.range)+' м';g.font=(chosen?'bold 13px':'600 11px')+' system-ui';g.textAlign='center';g.fillStyle='#102029dc';const width=g.measureText?.(label)?.width??label.length*7;g.fillRect(x-width/2-5,y-37,width+10,18);g.fillStyle=col;g.fillText(label,x,y-24);g.restore();markers.push({number:String(hole.number),kind:k,x,y,beamBase,beamTop,showIcon});
   }
   g.save();g.strokeStyle='#ffffffb0';g.lineWidth=1;g.beginPath();g.moveTo(w/2-9,h/2);g.lineTo(w/2+9,h/2);g.moveTo(w/2,h/2-9);g.lineTo(w/2,h/2+9);g.stroke();if(s.mode==='lite'&&$('fieldMore').open){const fw=w*.10,fh=h*20/Math.max(80,Math.min(260,Math.round(160*h/w)));g.setLineDash([3,3]);g.strokeRect((w-fw)/2,(h-fh)/2,fw,fh)}g.restore();
   if(suggestion&&performance.now()-suggestion.at<4000){const a=project(cam,o,suggestion.point,1.15);if(a){g.strokeStyle='#ffce65';g.lineWidth=2;g.strokeRect(a.x-18,a.y-18,36,36);g.fillStyle='#ffce65';g.font='12px system-ui';g.fillText('Похожий объект',a.x-35,a.y-24)}}else if(suggestion){suggestion=null;$('fieldUseMatch').disabled=true}
+  if(cam.kind==='pro')return {origin:renderOrigin,items:worldItems};
  }
  canvas.onpointerdown=e=>{
   if(!active||!cam||!renderOrigin||!valid(point())||e.button>0)return;const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
-  const match=markers.map(m=>({...m,d:Math.hypot(m.x-x,m.y-y)})).filter(m=>m.d<34).sort((a,b)=>a.d-b.d)[0];if(match&&!choose(match.number,match.kind))return;
+  const segmentDistance=(a,b)=>{if(!a||!b)return Infinity;const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-a.x-t*dx,y-a.y-t*dy)};
+  const match=markers.map(m=>({...m,d:Math.min(m.showIcon?Math.hypot(m.x-x,m.y-y):Infinity,segmentDistance(m.beamBase,m.beamTop))})).filter(m=>m.d<34).sort((a,b)=>a.d-b.d)[0];if(match&&!choose(match.number,match.kind))return;
   const o=origin();if(!valid(o))return;drag={id:e.pointerId,x,y,initial:point().slice(),origin:o.slice(),camera:cam,previous:draft?.slice()??null,changed:false};canvas.setPointerCapture?.(e.pointerId);e.preventDefault();
  };
  canvas.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;const r=canvas.getBoundingClientRect(),end={x:e.clientX-r.left,y:e.clientY-r.top};if(!drag.changed&&Math.hypot(end.x-drag.x,end.y-drag.y)<4)return;drag.changed=true;setDraft(moveByScreen(drag.camera,drag.origin,drag.initial,drag,end,{rangeLock:$('fieldLockRange').checked}));msg('Перетаскивание: подтвердите, когда метка совпадёт с целью.');e.preventDefault()};
  canvas.onpointerup=e=>{if(drag?.id===e.pointerId){drag=null;sync()}};
  canvas.onpointercancel=()=>{if(drag){draft=drag.previous;drag=null;sync()}};
+ $('fieldSolo').onclick=()=>{solo=!solo;sync()};
  $('fieldHole').onchange=()=>{if(!choose($('fieldHole').value))sync()};$('fieldTee').onclick=()=>choose(number,'tee');$('fieldBasket').onclick=()=>choose(number,'basket');
  $('fieldAnchor').onclick=()=>{if(anchor){anchor=null;msg('Привязка снята · используем GPS')}else {if(kind==='tee')return;if(!selected()?.tee)return;if(valid(state().position)&&distance(state().position,selected().tee)>25&&!confirm('GPS показывает, что вы далеко от ТИ. Использовать её как точку наблюдения?'))return;anchor=selected().tee.slice();msg('Наблюдатель привязан к координате ТИ. Не уходите с неё, пока корректируете корзину.')}sync()};
  $('fieldAim').onclick=()=>{if(cam&&valid(origin())&&valid(point()))setDraft(aimAtScreen(cam,origin(),point(),cam.w/2,cam.h/2))};

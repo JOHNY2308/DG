@@ -218,3 +218,4 @@ body.pro-paused #camera,body.pro-paused #ar{visibility:hidden!important}
 #fieldVisionBox small{color:#bdcbd3;line-height:1.35;display:block}
 #fieldUseMatch{width:100%;margin-top:5px!important}
 @media(max-height:650px){#fieldPanel{max-height:51dvh}}
+#fieldSolo[aria-pressed=true]{background:#50e5ff;color:#142127;font-weight:700}

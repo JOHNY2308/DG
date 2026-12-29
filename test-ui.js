@@ -114,3 +114,25 @@ const patch=patches['metrix-42807'].changes[0];assert.equal(patch.kind,'basket')
 assert.deepEqual(patch.from,layout[0].basket);assert.equal(els.fieldConfirmPoint.disabled,true);
 click('fieldClose');assert.equal(els.fieldPanel.hidden,true);assert.equal(els.nav.hidden,false);click('back');await click('load');await settle();assert.match(text('dataStatus'),/патч 1/);
 console.log('Field editor UI mock: select basket, tee origin, finger drag, confirmation only, shared Metrix patch, return to standard navigation OK');
+
+// Direct editor/WebXR projection integration: no schematic draw in Pro, and
+// touching the upper part of the actual luminous pillar selects and edits it.
+const {initFieldEditor}=await import('./field-editor.js');
+const {xrCamera,project}=await import('./field-geometry.js');
+const {destinationPoint}=await import('./placement.js');
+const origin=[55.71,37.54],testHoles=[
+ {number:1,tee:destinationPoint(origin,0,10),basket:destinationPoint(origin,0,55),par:3,length:45},
+ {number:2,tee:destinationPoint(origin,20,20),basket:destinationPoint(origin,20,65),par:3,length:45}
+];
+const editor=initFieldEditor({state:()=>({active:true,route:testHoles,hole:testHoles[0],mode:'pro-active',position:origin,layout:'test-pro',base:testHoles}),onCommit(){},exportPatch(){},openMap(){},openPro(){}});
+els.fieldCanvas.clientWidth=400;els.fieldCanvas.clientHeight=800;editor.open();
+const pose={views:[{projectionMatrix:[1.4,0,0,0,0,1.8,0,0,0,0,-1,-1,0,0,-.2,0],transform:{orientation:{x:0,y:0,z:0,w:1},position:{x:0,y:1.55,z:0}}}]};
+const pro=xrCamera(pose,0,0,400,800);
+let scene=editor.render(pro);assert.equal(scene.items.length,4);assert.ok(scene.items.find(x=>x.k==='basket'&&x.number==='2').beam);
+const upper=project(pro,origin,testHoles[1].basket,8*Math.max(1,Math.min(3,65/45)));
+els.fieldCanvas.onpointerdown(ev(upper.x,upper.y));assert.equal(els.fieldHole.value,'2');assert.equal(pressed('fieldBasket'),'true');
+els.fieldCanvas.onpointermove(ev(upper.x+30,upper.y));els.fieldCanvas.onpointerup(ev(upper.x+30,upper.y));
+scene=editor.render(pro);const draft=scene.items.find(x=>x.k==='basket'&&x.number==='2');assert.ok(distance(draft.p,testHoles[1].basket)>5);assert.ok(Math.abs(distance(origin,draft.p)-65)<.1);assert.equal(storage.has('dg-coordinate-patches-v1'),true);
+click('fieldSolo');scene=editor.render(pro);assert.equal(scene.items.length,1);assert.equal(scene.items[0].number,'2');assert.ok(scene.items[0].beam);assert.equal(pressed('fieldSolo'),'true');
+click('fieldCancelPoint');scene=editor.render(pro);assert.deepEqual(scene.items[0].p,testHoles[1].basket);click('fieldSolo');assert.equal(editor.render(pro).items.length,4);
+editor.close(true);console.log('AR Pro editor UI: all 3D targets, beam hit selection, drag preview, fixed range, solo, cancel OK');

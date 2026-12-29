@@ -40,11 +40,11 @@ class Session extends EventTarget{visibilityState='visible';async requestReferen
 let vibrations=0;
 Object.defineProperty(globalThis,'navigator',{value:{xr:{isSessionSupported:async()=>true,requestSession:async()=>{if(failRequest)throw Error('Mock camera unavailable');xrSession=new Session;return xrSession}},vibrate(){vibrations++}}});
 globalThis.alert=(e)=>{throw Error(e)};
-let fieldMode=false,fieldFrames=0,lastFieldPose=null;
+let fieldMode=false,fieldFrames=0,lastFieldPose=null,fieldData=null;
 let mode='lite',endReasons=[],readyCalls=0,fastFloor=false,floorMemory=null,memoryWrites=0;
 let active=true,phase=1,aligns=0,pauses=0,resumes=0,begins=0,moves=0,placements=0,simMode='park',localPristine=false,localEpoch=1,virtualMotion={east:0,north:0};
 let position=[55.71,37.54],hole={number:6,par:3,length:87,tee:[55.71005,37.54],basket:[55.71084,37.54]};
-const controller=await initXR({pauseCamera:()=>{pauses++;mode='pro-starting'},resumeCamera:r=>{resumes++;endReasons.push(r.reason);mode=r.reason==='lite'?'lite':'pro-paused'},onSessionReady:()=>{readyCalls++;mode='pro-active'},rememberFloor:m=>{floorMemory=m;memoryWrites++},beginDemo:()=>begins++,fieldFrame:p=>{fieldFrames++;lastFieldPose=p},state:()=>({fieldMode,active,demo:true,position,heading:0,source:'Компас',fresh:true,hole,phase,simMode,localPristine,localEpoch,virtualMotion,mode,fastFloor,floorMemory}),placeLocalTee:({viewer,hit,offset})=>{assert.equal(simMode,'local');placements++;localPristine=false;hole=localTeeFromHit(position,hole,viewer,hit,offset);return hole},movePhysical:(az,m)=>{moves++;position=destinationPoint(position,az,m)},alignLocal:()=>aligns++,reportHeading:()=>{},loadThree:async()=>T});
+const controller=await initXR({pauseCamera:()=>{pauses++;mode='pro-starting'},resumeCamera:r=>{resumes++;endReasons.push(r.reason);mode=r.reason==='lite'?'lite':'pro-paused'},onSessionReady:()=>{readyCalls++;mode='pro-active'},rememberFloor:m=>{floorMemory=m;memoryWrites++},beginDemo:()=>begins++,fieldFrame:p=>{fieldFrames++;lastFieldPose=p;return p?fieldData:null},state:()=>({fieldMode,active,demo:true,position,heading:0,source:'Компас',fresh:true,hole,phase,simMode,localPristine,localEpoch,virtualMotion,mode,fastFloor,floorMemory}),placeLocalTee:({viewer,hit,offset})=>{assert.equal(simMode,'local');placements++;localPristine=false;hole=localTeeFromHit(position,hole,viewer,hit,offset);return hole},movePhysical:(az,m)=>{moves++;position=destinationPoint(position,az,m)},alignLocal:()=>aligns++,reportHeading:()=>{},loadThree:async()=>T});
 assert.equal(els.xrStart.disabled,false);
 await els.xrStart.onclick();let renderer=lastRenderer;
 assert.equal(begins,1);assert.equal(pauses,1);assert.ok(classes.has('floor-scanning'));assert.equal(els.floorConfirm.disabled,true);
@@ -75,7 +75,16 @@ for(let i=0;i<8;i++)frame([hit()]);
 assert.equal(els.floorConfirm.disabled,false);
 els.floorConfirm.onclick();assert.ok(!classes.has('floor-scanning'));assert.equal(els.floorScanPanel.hidden,true);assert.equal(aligns,1);assert.equal(vibrations,1);
 frame([hit(1.0)]);assert.equal(obj('tee').visible,true);assert.equal(obj('basketBeam').visible,true);assert.equal(obj('tee').position.y,0);assert.equal(obj('floorMarker').visible,true);assert.equal(placements,0);assert.equal(els.teeOnFloor.hidden,true);
-fieldMode=true;frame([]);assert.ok(fieldFrames>0&&lastFieldPose);assert.equal(obj('tee').visible,false);assert.equal(obj('basketBeam').visible,false);frame([],false);assert.equal(lastFieldPose,null);fieldMode=false;frame([]);assert.equal(obj('tee').visible,true);assert.equal(obj('basketBeam').visible,true);
+fieldMode=true;fieldData={origin:position,items:[
+ {number:'6',k:'tee',hole,p:hole.tee,showIcon:true,beam:true},
+ {number:'6',k:'basket',hole,p:hole.basket,showIcon:true,beam:true}
+]};frame([]);assert.ok(fieldFrames>0&&lastFieldPose);assert.equal(obj('tee').visible,false);assert.equal(obj('basketBeam').visible,false);
+const editWorld=obj('fieldWorld'),editTee=editWorld.children.find(x=>x.name==='field-tee-6'),editBasket=editWorld.children.find(x=>x.name==='field-basket-6');
+assert.equal(editWorld.visible,true);assert.ok(editTee.visible&&editBasket.visible);assert.equal(editTee.children[0].children.length,4,'actual tee pad, not a schematic');assert.equal(editBasket.children[0].children.length,4,'actual basket model');assert.equal(editBasket.children[1].children.length,4,'same luminous pillar meshes');assert.equal(editBasket.children[1].visible,true);assert.equal(editBasket.position.y,0);
+const before=editBasket.position.x;fieldData={origin:position,items:[{...fieldData.items[1],p:destinationPoint(hole.basket,90,10)}]};frame([]);
+assert.equal(editTee.visible,false,'only chosen target');assert.equal(editBasket.visible,true);assert.ok(editBasket.position.x>before+9,'draft moves basket and its beam together');assert.deepEqual(editBasket.children[1].position,new Vec(0,0,0));
+frame([],false);assert.equal(lastFieldPose,null);assert.equal(editWorld.visible,false,'hide 3D editor on tracking loss');fieldMode=false;frame([]);assert.equal(editWorld.visible,false);assert.equal(obj('tee').visible,true);assert.equal(obj('basketBeam').visible,true);
+console.log('AR Pro field scene: original tee/basket meshes, luminous columns, shared movement, single target, tracking and navigation recovery OK');
 for(let i=0;i<47;i++)frame([]);
 assert.equal(obj('floorMarker').visible,false,'confirmation marker times out');
 els.xrReset.onclick();assert.ok(classes.has('floor-scanning'));assert.equal(els.floorConfirm.disabled,true);

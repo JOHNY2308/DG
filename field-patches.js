@@ -1,4 +1,4 @@
-import {valid,distance} from './core.js?v=310';
+import {valid,distance} from './core.js?v=320';
 export const PATCH_KEY='dg-coordinate-patches-v1';
 export const layoutKey=id=>/^\d+$/.test(String(id))?'metrix-'+id:String(id);
 const same=(a,b)=>valid(a)&&valid(b)&&distance(a,b)<.5;
