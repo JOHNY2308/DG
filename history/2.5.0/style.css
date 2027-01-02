@@ -1,0 +1,85 @@
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a20;color:#fff;font:15px system-ui}video,canvas{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}canvas{pointer-events:none}main{position:fixed;inset:0;pointer-events:none}section[hidden]{display:none!important}#setup{pointer-events:auto;position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:32px;gap:16px;background:#142127}h1{font-size:42px;margin:0}p{margin:0}.muted{color:#aab8bf}button,select{font:inherit;border:0;border-radius:24px;padding:13px 18px;background:#caff58;color:#172015;font-weight:700;cursor:pointer}select{margin-left:10px}header{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:6px;align-items:center}header span,header button,#notice,.bottom span{background:#15232cbb;border:1px solid #ffffff26;border-radius:24px;padding:9px 12px;backdrop-filter:blur(8px)}header span:first-child{flex:1;font-size:13px}header button{pointer-events:auto;color:white;padding:8px 12px}#scale{position:absolute;top:61px;left:12px;right:12px;height:46px;background:#14212766;border-radius:12px}#notice{position:absolute;top:116px;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap}#notice:empty{display:none}footer{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));right:12px;left:12px;display:grid;gap:8px;justify-items:end}footer button{pointer-events:auto;min-width:170px}.bottom{display:flex;gap:6px;font-size:11px}.bottom span{padding:5px 9px}dialog{pointer-events:auto;background:#18262d;color:white;border:1px solid #50616a;border-radius:20px;width:min(92%,420px);padding:20px}dialog button{display:block;width:100%;margin:9px 0}dialog p{margin:8px 0;overflow-wrap:anywhere}dialog::backdrop{background:#0008}input{width:100%}
+#setup{overflow:auto;justify-content:safe center;padding:22px;gap:12px}button:disabled{opacity:.35}#mini{position:absolute;inset:auto auto 0 0;width:86px;height:86px;border:1px solid #fff9;border-radius:50%;object-fit:contain;pointer-events:none}#mini.expanded{width:min(90vw,420px);height:min(60vh,420px);border-radius:18px;bottom:100px}#mapButton{min-width:0;font-size:12px;padding:8px 14px}#notice{max-width:95vw;white-space:normal;text-align:center}#voice{width:auto}#setup[hidden]{display:none}
+#scale{overflow:hidden}#mini{pointer-events:auto;bottom:54px;width:78px;height:78px}#sim{pointer-events:auto;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;justify-self:center;background:#142127bb;border-radius:14px;padding:5px}#sim[hidden]{display:none}#sim button,#holesNav button{min-width:0;padding:8px 11px;font-size:12px}#sim .arrows{display:flex;gap:3px}#holesNav{display:flex;gap:4px;justify-self:start;pointer-events:auto}#mapDialog{width:min(96vw,800px);max-width:none;height:85dvh;padding:8px;overflow:hidden}#mapDialog .mapHead{display:flex;align-items:center;justify-content:space-between;height:42px;padding:0 8px}#mapDialog button{width:auto;margin:0;padding:9px 13px}#osm{position:relative;height:calc(100% - 42px);overflow:hidden;background:#d9dfd4;touch-action:none;border-radius:12px}#tiles,#mapOverlay{position:absolute;inset:0;width:100%;height:100%}#tiles img{position:absolute;width:256px;height:256px}#mapControls{position:absolute;right:8px;top:8px;display:grid;gap:5px}#attribution{position:absolute;bottom:0;right:0;background:#fffd;color:#222;font-size:10px;padding:3px}#holeGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}#holeGrid button{padding:9px 0;margin:0}footer{gap:5px}#gps,#source{font-size:10px}#progress{min-width:60px}#setup small{color:#caff58}
+#simToggle{min-width:0;padding:7px 12px;font-size:12px}#simToggle[hidden]{display:none}#mini{position:relative;inset:auto;grid-column:1;grid-row:1 / 3;align-self:start;justify-self:start;width:76px;height:76px}footer{grid-template-columns:80px minmax(0,1fr)}footer>#mapButton,footer>#simToggle{grid-column:2}footer>#sim,footer>#holesNav,footer>.bottom,footer>#next{grid-column:1 / -1}#holesNav{justify-self:center}#next{width:100%}#xrStart{background:#baf85a}#xrStatus{font-size:12px}#xrHud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:18px}#xrHud[hidden]{display:none}#xrHud p{background:#142127dd;border-radius:16px;padding:12px;text-align:center}#xrHud div{display:flex;gap:8px;justify-content:center}#xrHud button{pointer-events:auto}
+
+body.xr-active,html:has(body.xr-active){background:transparent!important}body.xr-active>main,body.xr-active>#camera,body.xr-active>#ar{visibility:hidden}#xrHud{z-index:100;background:transparent!important}#xrDiag{align-self:center;background:#142127dd;padding:8px;border-radius:10px;color:white}
+body.xr-active>main{visibility:visible!important;background:transparent!important}body.xr-active #nav{background:transparent!important}#xrTools{position:absolute;top:165px;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;pointer-events:none}#xrTools[hidden]{display:none}#xrTools p{width:100%;text-align:center;font-size:12px;color:#d9ff9a;text-shadow:0 1px 4px #000}#xrTools button{pointer-events:auto;font-size:11px;padding:6px 10px;background:#142127cc;color:white}#xrDiag{display:none}#xrNav{grid-column:2;min-width:0;font-size:12px;padding:7px 12px}#xrNav[hidden]{display:none}body.xr-active #source{display:none}
+
+body.xr-active>main{visibility:visible}body.xr-active #nav{visibility:visible}body.xr-active #setup{display:none}#xrHud{inset:155px 10px auto;padding:0;gap:6px;align-items:center}#xrHud p{font-size:12px}#xrHud p[hidden],#xrDiag[hidden]{display:none}#xrHud button{font-size:11px;padding:7px 10px;background:#15232cbb;color:white}body.xr-active #notice{top:116px}body.xr-active #scale{pointer-events:none}body.xr-active #nav{position:absolute;inset:0}body.xr-active #xrHud{z-index:2}body.xr-active footer{z-index:3}body.xr-active dialog{z-index:10}
+body.xr-active dialog[open]{position:fixed;inset: max(12px,env(safe-area-inset-top)) 0 auto;margin:0 auto;z-index:100;pointer-events:auto;max-height:90dvh;overflow:auto;box-shadow:0 0 0 100vmax #0009}body.xr-active #mapDialog[open]{height:85dvh;overflow:hidden}#nav:has(dialog[open]) footer,#nav:has(dialog[open]) header,#nav:has(dialog[open]) #xrTools{visibility:hidden}#mini{touch-action:manipulation}button{touch-action:manipulation}#sim .arrows button{min-width:42px;min-height:42px}#holesNav button{min-height:42px}#xrTools{top:155px}#miniWrap{position:relative;grid-column:1;grid-row:1 / 3;align-self:start;justify-self:start;width:100px;height:100px;border-radius:50%;overflow:hidden;border:1px solid #fff9;background:#243b35;pointer-events:auto;isolation:isolate}#miniWrap #mini{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;z-index:2}#miniTiles{position:absolute;inset:0;overflow:hidden;pointer-events:none}#miniTiles img{position:absolute;width:256px;height:256px;max-width:none;filter:brightness(.78) saturate(.8)}#miniNorth,#miniCredit{position:absolute;z-index:3;color:white;background:#142127bb;font-size:9px;line-height:12px;padding:0 3px;border-radius:4px}#miniNorth{top:3px;left:50%;transform:translateX(-50%);pointer-events:none}#miniCredit{bottom:3px;left:50%;transform:translateX(-50%);white-space:nowrap}footer{grid-template-columns:104px minmax(0,1fr)}
+/* 2.3 compact navigation */
+header{top:max(10px,env(safe-area-inset-top));height:44px}#scale{top:max(62px,calc(env(safe-area-inset-top) + 62px));height:40px}#notice,body.xr-active #notice{top:max(109px,calc(env(safe-area-inset-top) + 109px));width:max-content;max-width:calc(100% - 24px);padding:7px 12px}#xrTools{top:max(160px,calc(env(safe-area-inset-top) + 160px))}#xrTools p{font-size:10px;opacity:.85}#xrSettings{display:none}body.xr-active #xrSettings{display:block}body.xr-active #xrSettings #xrDiag{display:block;font-size:11px}#miniWrap{width:120px;height:120px}footer{grid-template-columns:124px minmax(0,1fr)}footer button:not(#next){background:#15232cdd;color:#fff;border:1px solid #ffffff30}#next.basket-phase{background:#50e5ff}#edgeHint{position:absolute;top:45%;right:12px;background:#15232cdd;border-radius:18px;padding:8px 12px;color:white}#edgeHint:empty{display:none}#sim{background:#142127aa}#sim .arrows button{background:#24343ddd}#miniCredit{font-size:9px}
+
+/* 2.4: single compact navigation card; map is in its own row, never over the controls */
+:root{--tee:#caff58;--basket:#50e5ff;--hud:#14232de8}
+footer{display:flex;flex-direction:column;align-items:stretch;gap:6px;left:12px;right:12px;bottom:max(10px,env(safe-area-inset-bottom))}
+#mapRow{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;width:100%;pointer-events:none}
+#miniWrap{width:108px;height:108px;flex-shrink:0;align-self:flex-end}
+#mapActions{display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+#mapActions button{min-width:0;min-height:36px;font-size:12px;padding:8px 13px}
+#mapActions button[hidden]{display:none}
+#sim{align-self:center;max-width:100%;padding:4px;gap:4px}
+#sim button{padding:7px 10px;min-height:38px}
+#sim .arrows button{min-width:37px;min-height:38px}
+#navigationCard{pointer-events:auto;background:var(--hud);border:1px solid #ffffff24;border-radius:20px;padding:6px;box-shadow:0 6px 26px #0005;backdrop-filter:blur(14px);width:100%;display:grid;gap:6px}
+#holesNav{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;width:100%;gap:5px;touch-action:pan-y;user-select:none}
+#holesNav button{min-width:0;border:0;background:#ffffff0b;padding:4px;min-height:46px;border-radius:13px;font-size:25px;line-height:1}
+#holesNav #chooseHole{display:grid;gap:4px;align-content:center;justify-items:center;min-height:46px;background:transparent;font-size:18px}
+#holeLabel{font-size:19px;letter-spacing:.03em;color:#fff}
+#holeMeta{font-size:10px;font-weight:600;color:#b1c1c8;letter-spacing:.03em}
+#targets{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#targets button{--accent:var(--tee);display:flex;align-items:center;gap:7px;text-align:left;border:1px solid #ffffff20;background:#ffffff08;border-radius:13px;padding:7px 8px;min-width:0;min-height:50px;color:#edfaee;line-height:1.15}
+#targets #basketTarget{--accent:var(--basket)}
+#targets button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,#14232d)}
+.target-icon{font-size:19px;color:var(--accent);flex-shrink:0}
+.target-info{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden}
+.target-info small{font-size:14px;color:var(--accent);font-variant-numeric:tabular-nums}
+.target-active{margin-left:auto;visibility:hidden;color:var(--accent);font-size:13px}
+#targets button[aria-pressed=true] .target-active{visibility:visible}
+footer>.bottom{align-self:flex-end;gap:5px}
+footer>#next{min-height:47px;font-size:15px;padding:11px 12px;border-radius:16px;box-shadow:0 4px 16px #0004}
+#xrTools{align-items:center;flex-direction:column;gap:4px}
+#xrTools #xrReset{min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#14232de8;color:#fff;border:1px solid #caff5890;border-radius:14px;font-size:12px;padding:7px 13px;box-shadow:0 4px 14px #0006}
+#xrTools p{width:auto;max-width:100%;background:#14232dba;padding:4px 8px;border-radius:9px;color:#e5efeb;font-size:11px;opacity:1}
+#holeGrid button{background:#ffffff12;color:white}
+#holeGrid button[aria-current=true]{background:var(--tee);color:#15200d;outline:2px solid #fff}
+.mapLegend{display:flex;gap:12px;font-size:10px;line-height:1.4;margin-top:3px}
+.tee-color{color:var(--tee)}.basket-color{color:var(--basket)}.player-color{color:#69b9ff}
+#mapDialog .mapHead{height:50px}#osm{height:calc(100% - 50px)}
+#nav:has(dialog[open]) #navigationCard{visibility:hidden}
+@media(max-height:700px){#miniWrap{width:86px;height:86px}#mapActions{gap:3px}#mapActions button{min-height:31px;padding:6px 10px}#navigationCard{gap:4px;padding:4px}#holesNav button,#holesNav #chooseHole{min-height:40px}#targets button{min-height:46px}footer{gap:4px}#xrTools{top:max(155px,calc(env(safe-area-inset-top) + 155px))}}
+@media(max-width:350px){footer{left:8px;right:8px}#targets button{gap:5px;padding:6px}.target-info{font-size:11px}.target-icon{font-size:16px}}
+
+/* 2.5 — dedicated floor calibration. Navigation returns as soon as the point is confirmed. */
+#floorScanPanel[hidden]{display:none!important}
+#floorScanPanel{position:absolute;inset:0;pointer-events:none;z-index:5}
+body.floor-scanning #nav footer,body.floor-scanning #scale,body.floor-scanning #notice,body.floor-scanning #edgeHint,body.floor-scanning #xrTools,body.floor-scanning #progress{visibility:hidden!important}
+body.floor-scanning #nav:has(dialog[open]) #floorScanPanel{visibility:hidden}
+#floorCard{position:absolute;top:max(66px,calc(env(safe-area-inset-top) + 60px));left:12px;right:12px;max-width:460px;margin:0 auto;padding:14px 15px 12px;background:#14232de8;border:1px solid #ffffff29;border-radius:20px;box-shadow:0 6px 24px #0005;text-align:center;backdrop-filter:blur(12px)}
+#floorStep{font-size:10px;font-weight:750;letter-spacing:.13em;color:#bed0d6}
+#floorStage{margin:5px 0 7px;font-size:21px;line-height:1.2}
+#floorInstruction{font-size:13px;line-height:1.4;color:#edf4f6;max-width:340px;margin:0 auto}
+#floorProgress{display:block;width:100%;height:5px;margin:12px 0 6px;appearance:none;border:0;border-radius:6px;overflow:hidden;background:#ffffff20}
+#floorProgress::-webkit-progress-bar{background:#ffffff20;border-radius:6px}
+#floorProgress::-webkit-progress-value{background:#ffcf66;border-radius:6px;transition:width .12s}
+#floorProgress::-moz-progress-bar{background:#ffcf66;border-radius:6px}
+#floorMeasure{display:block;color:#aabdc5;font-size:11px;min-height:14px;font-variant-numeric:tabular-nums}
+#floorScanPanel[data-stage=ready] #floorCard{border-color:#caff58a0}
+#floorScanPanel[data-stage=ready] #floorStage{color:#caff58}
+#floorScanPanel[data-stage=ready] #floorProgress::-webkit-progress-value{background:#caff58}
+#floorScanPanel[data-stage=ready] #floorProgress::-moz-progress-bar{background:#caff58}
+#floorAim{position:absolute;left:50%;top:50%;width:48px;height:48px;transform:translate(-50%,-50%);opacity:.85;filter:drop-shadow(0 1px 3px #000)}
+#floorAim i{position:absolute;width:13px;height:13px;border:2px solid #fff9}
+#floorAim i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0;border-radius:5px 0 0 0}
+#floorAim i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0;border-radius:0 5px 0 0}
+#floorAim i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0;border-radius:0 0 0 5px}
+#floorAim i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0;border-radius:0 0 5px 0}
+#floorScanPanel[data-stage=stabilizing] #floorAim,#floorScanPanel[data-stage=ready] #floorAim{visibility:hidden}
+#floorActions{position:absolute;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));display:grid;gap:8px;max-width:460px;margin:0 auto}
+#floorActions button{pointer-events:auto}
+#floorConfirm{width:100%;min-height:52px;font-size:16px;border-radius:17px}
+#floorConfirm:disabled{background:#14232deb;color:#b1c2c9;border:1px solid #ffffff35;opacity:1;cursor:default}
+#floorAlternative{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#floorAlternative button{min-width:0;min-height:44px;background:#14232de8;border:1px solid #ffffff35;color:#fff;border-radius:15px;font-size:12px;padding:8px}
+@media(max-height:500px){#floorCard{top:55px;padding:9px}#floorStage{font-size:16px}#floorInstruction{font-size:11px}#floorProgress{margin:5px 0}#floorActions{gap:4px}#floorConfirm{min-height:40px;padding:8px}#floorAlternative button{min-height:34px}}
