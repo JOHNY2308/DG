@@ -1,0 +1,229 @@
+/* DiscGolf Navigator — shared visual tokens. UI references are documented in DESIGN.md. */
+:root{--surface:#182522;--ink:#f6faf7;--muted:#a9bbb3;--action:#b9ef85;--line:#ffffff20;--hud:#15201fe8;--tee:#caff58;--basket:#50e5ff;--ui-base:#101a18;--ui-card:#1c2926;--ui-border:#31443b;--ui-text:#f2f6f2;--ui-sub:#a8b8b0;--ui-green:#b9ef85;--ui-dark:#17291b;color-scheme:dark;font-synthesis:none}
+body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select{font-family:inherit}
+button{transition:background-color .16s ease,border-color .16s ease,filter .16s ease,transform .12s ease;cursor:pointer}
+button:active:not(:disabled){filter:brightness(.91);transform:scale(.985)}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #b9ef85;outline-offset:3px}
+main #setup{background:var(--ui-base);padding:max(18px,env(safe-area-inset-top)) 18px max(30px,env(safe-area-inset-bottom));justify-content:safe center}
+#setup .hub{max-width:540px;background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:100%;margin:auto}
+#setup .hub>*{grid-column:1;min-width:0}
+#setup .brand{padding:10px 0 20px;letter-spacing:-.4px;font-size:19px;border:0;gap:12px}
+#setup .brand i{background:var(--ui-green);width:27px;height:13px;border:2px solid #4d7847;box-shadow:0 3px #769f55;transform:rotate(-25deg)}
+#setup .brand a{display:block;color:var(--ui-sub);font-weight:550;font-size:12px}
+#setup .hub h1{font-size:clamp(29px,7vw,39px);line-height:1.04;font-weight:720;letter-spacing:-1.3px;margin:7px 0 0}
+#setup #homeUpdate{width:fit-content;background:transparent;border:none;text-align:left;color:var(--ui-sub);font-size:11px;font-weight:500;min-height:32px;padding:4px 0;margin:0 0 5px}
+#setup #choosePlayPark{position:relative;background:var(--ui-green);color:var(--ui-dark);border:0;min-height:100px;border-radius:20px;padding:20px;padding-right:60px;font-size:22px;font-weight:720;line-height:1.2}
+#setup #choosePlayPark small{color:#374d34;font-size:13px;font-weight:520;margin-top:8px;display:block}
+#setup #choosePlayPark .homeArrow{position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:28px}
+#setup #playScan{color:var(--ui-text);background:#253a2d;min-height:124px;padding:17px 18px;border:1px solid #49634a;border-radius:20px;text-align:left;font-size:21px;letter-spacing:-.35px;box-shadow:none}
+#setup #playScan small{color:#c4d7c4;font-size:13px}
+#setup #playScan b{color:#13251b;background:#b9ef85;font-size:13px;padding:8px 13px;border-radius:10px;margin-top:12px}
+#setup #playScan span{max-width:100%;overflow-wrap:anywhere}
+#setup #resume,#setup #scanSign,#setup #organizerOpen,#setup #makeSigns,#setup #lastDownload{width:100%;margin:0;border:1px solid var(--ui-border);background:var(--ui-card);color:var(--ui-text);text-align:left;border-radius:16px;min-height:52px;padding:14px 16px;font-weight:650;font-size:15px;box-shadow:none}
+#setup #resume{order:initial;background:#283c30}
+#setup #scanSign span{float:right;color:var(--ui-green)}
+#setup #scanSign small,#setup #organizerOpen small{display:block;font-size:12px;font-weight:450;margin-top:4px}
+#setup #scanError:empty{display:none}
+#setup .sectionLabel{font-size:12px;line-height:1.4;font-weight:650;color:var(--ui-sub);margin:14px 0 0}
+#setup .hub #parks,#setup .hub #demoGroup,#setup #newPark,#setup .hub #extras,#setup .hub #extras details{background:var(--ui-card);border:1px solid var(--ui-border);border-radius:16px;min-height:0;padding:14px;margin:0}
+#setup .hub details summary,#setup #newPark{line-height:1.3;font-size:15px;font-weight:640;letter-spacing:0;padding:8px 26px 8px 48px;text-align:left;color:var(--ui-text)}
+#setup .hub small{font-size:12px;line-height:1.45;color:var(--ui-sub);font-weight:450}
+#setup .hub summary small,#setup #newPark small{display:block;margin-top:4px}
+#setup .hub .badge{left:0;top:50%;transform:translateY(-50%);width:34px;height:34px;padding:8px;background:#b9ef8516;color:var(--ui-green);border-radius:10px}
+#setup #newPark{position:relative;padding-left:62px;padding-top:18px;padding-bottom:18px}
+#setup #newPark .badge{left:14px;color:var(--ui-green);background:#b9ef8516}
+#setup #demoGroup .badge{color:var(--ui-green);background:#b9ef8516}
+#setup .hub #extras summary{padding-left:0;color:var(--ui-sub);font-size:14px}
+#setup .hub details[open]>*:not(summary){margin-top:10px}
+#setup .hub details[open]>[hidden],#setup #lastDownload[hidden]{display:none!important}
+#setup .hub details[open]>button,#setup #parks #go,#setup #parks #importOpen,#setup #wallMode{background:#2c4035;color:var(--ui-text);border:1px solid var(--ui-border);border-radius:12px;min-height:44px;font-size:14px}
+#setup #parks #go,#setup #parks #startLocal{background:var(--ui-green);color:var(--ui-dark)}
+#setup .hub .rail{display:none}
+#setup .hub a{color:var(--ui-green)}
+#setup .hub select,#setup .hub input:not([type=checkbox],[type=range],[type=file]){background:#121e1a;border:1px solid var(--ui-border);border-radius:12px;color:var(--ui-text);min-height:44px}
+#scaleChoice{padding:12px 0}
+#scaleChoice[hidden]{display:none!important}
+#setup .hub .diagLink{display:block;padding:12px 0}
+@media(min-width:850px){#setup .hub{max-width:1010px;grid-template-columns:220px minmax(0,1fr);gap:12px 36px}#setup .hub>*{grid-column:2}#setup .hub .brand{grid-column:1/-1;border-bottom:1px solid var(--ui-border)}#setup .hub .rail{display:flex;grid-row:2/14;grid-column:1;border:0;padding:20px 0;gap:8px}#setup .hub .rail>*{color:var(--ui-sub);padding:13px;background:#ffffff06;border-radius:12px}#setup .hub .rail>*:hover{background:#ffffff12;color:white}}
+/* AR: dark high contrast controls, compact and anchored at screen edges. */
+#nav header>*{background:#101b1be8;border:1px solid #ffffff24;border-radius:13px;backdrop-filter:blur(8px)}
+#nav #scale,#nav #notice,#nav #xrHint,#nav #edgeHint{background:#101b1bcf;backdrop-filter:blur(8px);border-color:#ffffff20}
+#nav #navigationCard,#nav #fieldPanel{background:#14211ef2;border:1px solid #ffffff22;border-radius:17px;backdrop-filter:blur(12px);box-shadow:0 5px 25px #0005}
+#nav #navigationCard{padding:5px;gap:4px}
+#nav #holesNav button{min-height:40px;border-radius:11px}
+#nav #holeLabel{font-size:17px}
+#nav #targets button{min-height:45px;padding:6px 8px;border-radius:11px}
+#nav #targets button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 12%,#14211e)}
+#nav #next:not(.basket-phase){background:var(--ui-green);color:var(--ui-dark)}
+#nav #next{border-radius:14px;min-height:48px;box-shadow:0 4px 15px #0007}
+#nav #mapActions button,#nav #xrQuick button,#nav #vQuick,#nav #correctionActions button{background:#101b1be8;border:1px solid #ffffff24;border-radius:12px;font-weight:600;min-height:36px;color:white}
+#nav #mapActions{gap:4px}
+#nav #miniWrap{border-color:#ffffff7d;box-shadow:0 2px 14px #0005}
+#nav #miniCredit{background:#14211eae}
+#nav #warm,#nav #floorCard,#nav #xrResumeCard{background:#14211ef5;border-radius:18px;border:1px solid #ffffff30}
+#nav #warm #roomProgress{accent-color:var(--ui-green)}
+#nav #warm button,#nav #floorAlternative button{background:#2e4139;color:white;border-radius:10px}
+#compareBox{pointer-events:auto;background:#182923f8;border:1px solid #ffffff36;border-radius:16px;padding:12px;max-width:min(100%,390px);width:100%;box-shadow:0 6px 22px #0007}
+#compareBox[hidden]{display:none!important}
+#compareBox p{color:white;line-height:1.45;font-size:14px;padding:6px 0;background:none;text-align:left}
+#compareBox button{border:1px solid var(--ui-border);background:#2a4033;color:white;padding:10px;border-radius:10px}
+#compareBox #compareStep{background:var(--ui-green);color:var(--ui-dark)}
+#xrTools:has(#compareBox:not([hidden]))>:not(#compareBox){display:none!important}
+/* Native dialog and details: focus remains native; reduce motion preference respected. */
+main dialog[open],main #parkEditor[open],main #metrixDialog[open]{background:#192723;color:var(--ui-text);border:1px solid var(--ui-border);border-radius:20px;backdrop-filter:none;animation:dg-dialog-enter .18s ease-out}
+main dialog::backdrop{background:#07120dd0;backdrop-filter:blur(3px)}
+main dialog button{background:#293c34;color:var(--ui-text);border:1px solid #ffffff18;border-radius:12px;min-height:44px;white-space:normal}
+main dialog button[aria-pressed=true]{background:#3a543e;border-color:var(--ui-green)}
+main dialog #close,main dialog #parkSave,main dialog #importMetrix,main dialog #walk,main dialog #fixAim{background:var(--ui-green)!important;color:var(--ui-dark)!important}
+main dialog a{color:#b9ef85!important}
+main dialog h2{letter-spacing:-.5px}
+main dialog input,main dialog select{background:#101b18;color:var(--ui-text);border:1px solid var(--ui-border);border-radius:10px}
+#panel summary{color:#c3d5ca}
+#panel #close{position:sticky;bottom:0;box-shadow:0 -4px 10px #16251f}
+@keyframes dg-dialog-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-height:670px){#nav #navigationCard{gap:3px}#nav #miniWrap{width:80px;height:80px}#nav #xrTools{gap:3px}#nav #mapActions button{min-height:32px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+#setup .homeMeta{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-bottom:8px}
+#setup .homeMeta #homeUpdate{margin:0}
+#engineLabel{font-size:11px;font-weight:650;color:#b9ef85;letter-spacing:0}
+#setup #community[open],#setup #publishMenu[open]{background:#192723;border-color:var(--ui-border);color:var(--ui-text)}
+#setup #community button,#setup #publishMenu button{background:#293c34;color:var(--ui-text);border-color:#ffffff20}
+#setup #community #closePlayPark{font-size:13px;font-weight:550;background:#ffffff09;min-height:40px}
+#setup #demoGroup{margin-bottom:3px}
+#nav .target-info{font-size:12px}
+#nav .target-info small{font-size:14px}
+#nav #xrTools #xrReset{border-color:#caff5860}
+#setup .hub #organizerGroup{background:var(--ui-card);border:1px solid var(--ui-border);border-radius:16px;min-height:0;padding:14px;margin:0}
+#setup .hub #organizerGroup>summary{padding-left:0}
+#setup .hub #organizerGroup[open]>button{background:#293c34;color:var(--ui-text);border-color:var(--ui-border);padding:13px;font-size:14px}
+#setup .hub #organizerGroup[open]>#newPark{padding-left:56px}
+#setup .hub #organizerGroup[open]>#newPark .badge{left:10px}
+#compareBox #compareStatus{display:block;color:#b9ef85;font-size:12px;padding:4px 0 8px}
+
+/* 5.6 — isolate startup, protect viewport edges and independent control regions. */
+#nav footer,#nav footer>*,#nav #mapRow,#nav #navigationCard,#nav #targets{min-width:0;max-width:100%}
+#nav footer button{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+#nav #targets{grid-template-columns:repeat(2,minmax(0,1fr))}
+#nav .heightLabel{white-space:normal;overflow-wrap:anywhere}
+#nav #mapActions{min-width:0;max-width:100%;flex:0 1 auto}
+#nav .bottom{display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:100%;min-width:0}
+#nav .bottom span{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#nav #xrTools{box-sizing:border-box;min-width:0;flex-wrap:nowrap;max-height:var(--tools-room,40dvh);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+#nav #xrTools>*{flex-shrink:0;min-width:0;max-width:100%;overflow-wrap:anywhere}
+#nav #xrTools button{white-space:normal;max-width:100%;overflow-wrap:anywhere}
+#nav #xrTools #xrQuick{flex-wrap:wrap}
+#nav #xrTools #xrHint{white-space:normal;text-align:center}
+#nav #edgeHint{top:var(--edge-y,45%);max-width:calc(100% - 24px);z-index:2;pointer-events:none}
+body.wall-wait #nav footer>:not(#warm){display:none!important}
+body.wall-wait #nav :is(#xrTools,#notice,#scale,#edgeHint,#progress,#navTouch,#fieldPanel,#fieldCanvas){display:none!important}
+body.wall-wait #nav footer{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}
+#nav #warm{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:100%;min-width:0;max-width:100%;max-height:calc(100dvh - 82px - env(safe-area-inset-bottom) - env(safe-area-inset-top));overflow:auto;overscroll-behavior:contain;padding:16px;box-shadow:0 8px 36px #0007}
+#nav #warm[hidden],#nav #warm [hidden]{display:none!important}
+#nav #warm>*{min-width:0;max-width:100%;overflow-wrap:break-word}
+#nav #warmTitle{font-size:20px;line-height:1.2;padding-right:0}
+#nav #warm.guideOn #warmTitle{padding-right:44px}
+#nav #warmHelp{font-size:14px;line-height:1.4;white-space:normal}
+#nav #warm #roomProgress{width:100%;max-width:100%;min-width:0;height:6px;margin:2px 0}
+#nav #warm #roomInfo{font-size:12px!important;white-space:normal}
+#nav #warm button{min-width:0;width:100%;max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;font-size:13px;font-weight:650;line-height:1.25;padding:10px 8px;margin:0}
+#nav #warm :is(#roomCapture,#roomMeasure){background:var(--ui-green);color:var(--ui-dark);border:0}
+#nav #warm button:disabled{opacity:.52}
+#nav #warm #roomSkip,#nav #warm #roomRestart{background:transparent;color:var(--ui-text)}
+#nav #warm .warmActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#nav #warm .warmActions button{font-size:12px}
+#nav #warm .phoneGuide{max-width:20px;right:26px}
+#nav:has(#compareBox:not([hidden])) footer,#nav:has(#strideBox:not([hidden])) footer{visibility:hidden}
+#nav:has(#compareBox:not([hidden])) #xrTools,#nav:has(#strideBox:not([hidden])) #xrTools{max-height:calc(100dvh - 174px);pointer-events:auto}
+#nav #fieldPanel{min-width:0;max-width:100%;overscroll-behavior:contain}
+#nav #fieldPanel :is(button,input,select,small){min-width:0;max-width:100%;overflow-wrap:anywhere}
+main dialog[open]{max-width:calc(100vw - 24px);overflow-wrap:anywhere}
+main dialog[open] :is(button,select,input){max-width:100%;min-width:0}
+@media(max-width:350px){
+ #nav #warm{padding:12px;gap:8px}
+ #nav #warmTitle{font-size:18px}
+ #nav #warm .warmActions button{padding-inline:4px;font-size:11px}
+ #nav #mapRow{gap:6px}
+ #nav #mapActions button{padding:6px 5px}
+}
+@media(max-height:650px){
+ #nav #miniWrap{width:72px;height:72px}
+ #nav #mapActions button{min-height:30px}
+ #nav #navigationCard{padding:4px;gap:3px}
+ #nav #holesNav #chooseHole,#nav #holesNav button{min-height:34px}
+ #nav #targets button{min-height:42px}
+ #nav #next{min-height:42px}
+ #nav footer{gap:4px}
+ #nav #warm{padding:12px;gap:7px}
+}
+#nav #xrTools.hud-scroll{pointer-events:auto;touch-action:pan-y}
+/* A compact viewport cannot fit every editor/demo control at once. Keep the
+   action visible and let the other controls scroll rather than overlap AR. */
+@media(max-height:740px){
+ body:not(.wall-wait) #nav footer{max-height:min(58dvh,calc(100dvh - 210px));overflow:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;scrollbar-width:thin}
+ body:not(.wall-wait) #nav footer>*{flex-shrink:0}
+ body:not(.wall-wait) #nav footer>#next{position:sticky;bottom:0;z-index:4}
+}
+/* Startup has two auxiliary actions; the immediate escape stays prominent. */
+#nav #warm .warmActions{grid-template-columns:repeat(2,minmax(0,1fr))}
+#nav #warm #roomSkip{background:var(--ui-green);color:var(--ui-dark);border:0}
+#liteAim{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#eafcf4;font-size:26px;font-weight:400;text-shadow:0 1px 5px #000;pointer-events:none;z-index:2}
+#liteAim[hidden],#litePlaceInline[hidden]{display:none!important}
+#litePlaceInline:disabled{opacity:.55}
+
+main #setup{--ui-sub:#ced2eb;--ui-green:#a1e9ff;--ui-dark:#122343;--ui-text:white;--ui-card:#ffffff0b;background:radial-gradient(ellipse at 0 0,#527bc2,transparent 56%),radial-gradient(ellipse at 104% 45%,#623993,transparent 49%),radial-gradient(ellipse at 0 110%,#b63657,transparent 54%),#101737;padding: max(14px,env(safe-area-inset-top)) clamp(10px,3vw,26px) max(22px,env(safe-area-inset-bottom))}
+#setup .hub{border:1px solid #ffffff33;border-radius:26px;padding:clamp(12px,3.4vw,24px);background:linear-gradient(145deg,#1926419c,#171329cc);box-shadow:0 14px 42px #080c2b42,inset 0 1px #ffffff0d;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);gap:9px;box-sizing:border-box}
+#setup .hub .brand{padding:4px 0 8px}#setup .brand i{background:linear-gradient(#c1eeff,#8173ff);border-color:#babaff;box-shadow:0 3px #4931c6}
+#setup .hub h1{font-size:28px;letter-spacing:-.9px;color:white}
+#setup #engineLabel{color:#a4f1ef}
+#setup #choosePlayPark{overflow:hidden;background:radial-gradient(ellipse at 99% 0,#ffdc73,transparent 44%),radial-gradient(ellipse at 100% 110%,#ff684d,transparent 68%),linear-gradient(118deg,#6736db,#b926c6 60%,#fd5386);color:white;text-align:left;min-height:148px;padding:20px 34% 20px 17px;border-radius:20px;font-size:clamp(18px,5.2vw,24px);text-shadow:0 1px 5px #45207b66}
+#setup #choosePlayPark small{color:white;font-size:13px;max-width:17ch;margin:5px 0 12px}
+#setup #choosePlayPark .homeArrow{position:static;transform:none;display:block;border-radius:22px;padding:8px 17px;width:fit-content;background:#2158ee;font-size:17px;line-height:1.25}
+#setup #choosePlayPark .homeArrow{font-size:14px}
+#setup #choosePlayPark .disc{width:41%;right:-6%;top:40%;max-width:235px}
+#setup #choosePlayPark .orb{right:33%;bottom:14%;width:18px;height:18px}
+#setup .hub :is(#parks,#organizerGroup,#demoGroup,#extras,#resume,#scanSign,#playScan){border:1px solid #ffffff23;background:linear-gradient(110deg,#ffffff12,#ffffff05);border-radius:16px;color:white;margin:0}
+#setup .hub :is(#scanSign,#resume){position:relative;padding:14px 15px 14px 66px;min-height:66px}
+#setup .hub #scanSign{background:linear-gradient(110deg,#2e5cd7,#2847ba)}
+#setup .hub :is(#scanSign,#resume) .badge{left:14px}
+#setup .hub :is(#parks,#organizerGroup,#demoGroup,#extras){padding:0 14px}
+#setup .hub :is(#parks,#organizerGroup,#demoGroup,#extras)[open]{padding-bottom:14px}
+#setup .hub :is(#parks,#organizerGroup,#demoGroup,#extras)>summary{position:relative;box-sizing:border-box;padding:15px 18px 15px 51px;min-height:66px;align-content:center;text-align:left;color:white;overflow-wrap:anywhere}
+#setup .hub .badge{box-sizing:border-box;position:absolute;left:0;top:50%;transform:translateY(-50%);width:37px;height:37px;color:#99eaff;background:#399eff32}
+#setup #scanSign .badge{color:white;background:#ffffff20}
+#setup #demoGroup .badge{color:#e5adff;background:#b357e537}
+#setup #organizerGroup>summary .badge{color:#ffc3a0;background:#ff976531}
+#setup #extras>summary .badge{color:#b6c7ff;background:#90a6ee29}
+#setup #resume .badge{color:#a2ffdf;background:#43caaa2b}
+#setup #scanSign small{color:#e2ebff}
+#setup .hub #playScan b{color:white;background:#315af0;border-radius:24px}
+#setup .hub #extras .historyChoice,#setup .hub #extras details{background:#191b35aa}
+#setup .hub select,#setup .hub input:not([type=checkbox],[type=range],[type=file]){background:#1a2240;color:white}
+#setup .hub details[open]>button,#setup #wallMode,#setup #organizerGroup[open]>button,#setup #community button,#setup #publishMenu button{background:#ffffff10;color:white}
+#setup #community[open],#setup #publishMenu[open]{background:#171b34f7}
+@media(max-width:360px){#setup .hub{padding:10px}#setup #choosePlayPark{padding-left:13px}#setup .hub :is(#parks,#organizerGroup,#demoGroup,#extras)>summary{font-size:14px}}
+#needleChoice{box-sizing:border-box;width:min(92vw,410px);max-height:85dvh;overflow:auto;color:white;background:#14233b;border:1px solid #ffffff38;border-radius:22px;padding:20px}
+#needleChoice::backdrop{background:#050a16c9}
+#needleChoice p{line-height:1.45;color:#dce7ef}
+#needleChoice #openNeedle,#needleChoice button{box-sizing:border-box;display:block;width:100%;padding:15px 8px;margin:9px 0;text-align:center;border-radius:16px;text-decoration:none;font-weight:700;font-size:16px}
+#needleChoice #openNeedle{background:#a4f1cf;color:#08261d}
+#iosNotice:not([hidden]){position:fixed;inset:calc(12px + env(safe-area-inset-top)) 4% auto;z-index:99999;background:#102633f5;color:white;padding:12px;border-radius:16px;pointer-events:none;overflow-wrap:anywhere}
+.top640,.pair640{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.top640 h1{flex:1;min-width:0;overflow-wrap:anywhere}
+#setup #lang640{width:93px;flex-shrink:0;margin:0;padding:7px;font-size:14px;min-height:44px;background:#14253c;border-radius:15px;color:white}
+#catalog640{min-width:0;overflow-wrap:anywhere}
+#catalog640 :is(button,input,select){max-width:100%;min-width:0;margin:3px 0;padding:9px 10px;font-size:14px;line-height:1.28;min-height:44px;border-radius:13px}
+#catalog640 .pair640>:first-child{flex:1;width:0}
+#catalog640 .pair640>button{width:auto;background:#254563;color:#d0fff3}
+#catalog640 .filters640>select{flex:1;width:0}
+#catalog640 #results{max-height:31dvh;overscroll-behavior:contain}
+#catalog640 .course640{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
+#catalog640 .course640 button:first-child{grid-column:1;overflow-wrap:anywhere;background:#203449}
+#catalog640 .course640 button:nth-child(2){font-size:12px;padding:5px;width:auto;text-align:center;background:#284747}
+#catalog640 small{display:block;color:#b5cddb;font-size:12px;line-height:1.4;padding:3px}
+#catalog640 .full{color:#9df2c5}
+#catalog640 .part{color:#ffdc91}
+#catalog640 #pager640:not([hidden])>button{flex:1}
+#catalog640 #batch640{font-size:13px;background:#24504b}
+#catalog640 details{padding:9px 0}
+#catalog640 [hidden]{display:none!important}

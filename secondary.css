@@ -1,0 +1,11 @@
+:root{color-scheme:dark;--base:#101a18;--card:#1c2926;--ink:#f2f6f2;--sub:#b0c1b6;--action:#b9ef85;--line:#34463a}
+body{background:var(--base);color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}h1{letter-spacing:-.7px}a{color:var(--action)}small,p{color:var(--sub)}
+button,select,.btn{border-radius:12px;background:#293c34;color:var(--ink);border:1px solid var(--line);min-height:44px;font-weight:600}
+button:active:not(:disabled),.btn:active{filter:brightness(.91)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--action);outline-offset:3px}
+body select,body #schemePicker,body input:not([type=checkbox],[type=range],[type=file]){background:#14231d;color:var(--ink);border:1px solid var(--line);border-radius:10px}
+body article,body section{background:var(--card);border:1px solid var(--line);border-radius:16px}
+body #next,body #start,body #load,body #play{background:var(--action);color:#15271a}
+body #status,body #msg{background:#192923;color:var(--action);border:1px solid var(--line)}
+body summary{color:#c3d5ca}body input[type=range]{accent-color:var(--action)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

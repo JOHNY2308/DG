@@ -1,9 +1,9 @@
-import {bearing,distance,valid} from './core.js?v=453';
-import {destinationPoint} from './placement.js?v=453';
-import {project,groundDrag,aimAtScreen,nudge,ray,twistAngle} from './field-geometry.js?v=453';
-import {readPatch,changePoint,writePatch,removePoint,applyPatch} from './field-patches.js?v=453';
-import {heightOf,validHeight,signedHeight} from './positioning.js?v=453';
-import {videoFrame,crop,matchTemplate} from './basket-vision.js?v=453';
+import {bearing,distance,valid} from './core.js?v=641';
+import {destinationPoint} from './placement.js?v=641';
+import {project,groundDrag,aimAtScreen,nudge,ray,twistAngle,teePadGeometry} from './field-geometry.js?v=641';
+import {readPatch,changePoint,writePatch,removePoint,applyPatch} from './field-patches.js?v=641';
+import {heightOf,validHeight,signedHeight} from './positioning.js?v=641';
+import {videoFrame,crop,matchTemplate} from './basket-vision.js?v=641';
 export function initFieldEditor({state,onCommit,onExit=()=>{},exportPatch,openMap,openPro,openNorth=()=>{},openPosition=()=>{},rotateNorth=()=>{},finishRotation=()=>{}}){
  const $=id=>document.getElementById(id),canvas=$('fieldCanvas'),g=canvas.getContext('2d');
  let active=false,number=null,kind='basket',draft=null,draftHeight=null,anchor=null,drag=null,cam=null,markers=[],template=null,suggestion=null,paintAt=0,renderOrigin=null,solo=false,smartView=false,fine=false;
@@ -59,13 +59,13 @@ export function initFieldEditor({state,onCommit,onExit=()=>{},exportPatch,openMa
    if(!showIcon&&!beam)continue;
    const p=chosen&&draft?draft:hole[k];if(!valid(p))continue;
    const m=distance(o,p),scale=Math.max(1,Math.min(3,m/45)),beamPoint=k==='tee'&&valid(hole.basket)?destinationPoint(p,bearing(p,hole.basket),1.35):p;
-   const elev=chosen?z():heightOf(hole,k),base=project(cam,o,p,elev),mid=project(cam,o,p,elev+(k==='tee'?0:1.15)),beamBase=beam?project(cam,o,beamPoint,elev):null,beamTop=beam?project(cam,o,beamPoint,elev+(cam.kind==='pro'?8*scale:12)):null;
+   const elev=chosen?z():heightOf(hole,k),base=project(cam,o,p,elev),pad=k==='tee'&&cam.kind==='lite'?teePadGeometry(cam,o,{...hole,tee:p},elev):null,mid=project(cam,o,p,elev+(k==='tee'?0:1.15))||(pad?.front?{...pad.front,range:m}:null),beamBase=beam?project(cam,o,beamPoint,elev):null,beamTop=beam?project(cam,o,beamPoint,elev+(cam.kind==='pro'?8*scale:12)):null;
    if(cam.kind==='pro')worldItems.push({number:String(hole.number),hole,k,p,showIcon,beam,chosen,height:elev});
    if(!mid&&!beamBase&&!beamTop)continue;
-   items.push({hole,k,p,base,mid,chosen,showIcon,beam,beamBase,beamTop,m});
+   items.push({hole,k,p,base,mid,pad,chosen,showIcon,beam,beamBase,beamTop,m});
   }}
   items.sort((a,b)=>a.chosen?1:b.chosen?-1:b.m-a.m);
-  for(const a of items){const {hole,k,base,mid,chosen,showIcon,beam,beamBase,beamTop,m}=a,col=k==='tee'?'#caff58':'#50e5ff';
+  for(const a of items){const {hole,k,base,mid,pad,chosen,showIcon,beam,beamBase,beamTop,m}=a,col=k==='tee'?'#caff58':'#50e5ff';
    if(cam.kind==='pro'){
     // WebXR draws the real 3D geometry. The canvas is only hit testing, labels and selection.
     const x=mid?.x??beamBase?.x??beamTop.x,y=mid?.y??beamBase?.y??beamTop.y;
@@ -75,7 +75,7 @@ export function initFieldEditor({state,onCommit,onExit=()=>{},exportPatch,openMa
    if(!mid)continue;const x=mid.x,y=mid.y;
    if(beam&&base&&beamTop){g.save();g.strokeStyle=col;g.globalAlpha=chosen?.82:.35;g.lineWidth=chosen?5:3;g.shadowColor=col;g.shadowBlur=15;g.beginPath();g.moveTo(base.x,base.y);g.lineTo(beamTop.x,beamTop.y);g.stroke();g.restore()}
    if(!showIcon){if(beamBase&&beamTop)markers.push({number:String(hole.number),kind:k,x,y,beamBase,beamTop,showIcon});continue}g.save();g.strokeStyle=col;g.fillStyle=col;g.shadowColor='#080c11';g.shadowBlur=5;g.lineWidth=chosen?3:2;
-   if(k==='tee'){g.beginPath();g.moveTo(x-15,y-4);g.lineTo(x+15,y-4);g.lineTo(x+20,y+7);g.lineTo(x-20,y+7);g.closePath();g.stroke()}else{g.beginPath();g.ellipse(x,y-5,10,4,0,0,7);g.moveTo(x-10,y-5);g.lineTo(x-5,y+7);g.lineTo(x+5,y+7);g.lineTo(x+10,y-5);g.moveTo(x,y+7);g.lineTo(x,y+15);g.stroke()}
+   if(k==='tee'){if(pad){g.beginPath();pad.vertices.forEach((v,i)=>i?g.lineTo(v.x,v.y):g.moveTo(v.x,v.y));g.closePath();g.stroke();if(pad.front&&pad.back){g.beginPath();g.moveTo(pad.back.x,pad.back.y);g.lineTo(pad.front.x,pad.front.y);g.stroke()}}}else{g.beginPath();g.ellipse(x,y-5,10,4,0,0,7);g.moveTo(x-10,y-5);g.lineTo(x-5,y+7);g.lineTo(x+5,y+7);g.lineTo(x+10,y-5);g.moveTo(x,y+7);g.lineTo(x,y+15);g.stroke()}
    if(chosen){g.strokeStyle='#fff';g.setLineDash([4,3]);g.beginPath();g.arc(x,y,22,0,7);g.stroke();g.setLineDash([])}
    const label=(k==='tee'?'ТИ ':'К ')+hole.number+' · '+Math.round(mid.range)+' м';g.font=(chosen?'bold 13px':'600 11px')+' system-ui';g.textAlign='center';g.fillStyle='#102029dc';const width=g.measureText?.(label)?.width??label.length*7;g.fillRect(x-width/2-5,y-37,width+10,18);g.fillStyle=col;g.fillText(label,x,y-24);g.restore();markers.push({number:String(hole.number),kind:k,x,y,beamBase,beamTop,showIcon});
   }

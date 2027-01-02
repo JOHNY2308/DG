@@ -1,5 +1,5 @@
 // Wrap single-pointer controls so a two-finger gesture never places a point.
-export function pinch(el,read,write,min=3){
+export function pinch(el,read,write,min=3,max=19){
  const points=new Map(),old={},keys=['down','move','up','cancel']
  let gesture=null,blocked=false
  function pair(){
@@ -24,7 +24,7 @@ export function pinch(el,read,write,min=3){
     points.set(id,[e.clientX,e.clientY])
     if(!blocked)return old.move?.call(el,e)
     if(!gesture||points.size!==2)return
-    const {d,mid}=pair(),g=gesture,z=Math.min(19,Math.max(min,g.z+Math.round(Math.log2(d/g.d))))
+    const {d,mid}=pair(),g=gesture,z=Math.min(typeof max==='function'?max():max,Math.max(min,g.z+Math.round(Math.log2(d/g.d))))
     write(z,g.center.map((v,i)=>(v+g.mid[i])*2**(z-g.z)-mid[i]))
     return
    }

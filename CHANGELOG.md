@@ -158,3 +158,24 @@ Vertical floor lock, aim-based height adjustment, rendered XYZ telemetry.
 
 ## 3.7.0
 Park calibration: manual transform, control-point fit, protected edits, approximate height interpolation, preview and undo.
+
+## 5.6.0
+- Ручная стартовая калибровка масштаба XR8 по отмеренному 1 м с проверкой возврата (без зависания на автоматическом пороге).
+- Единый XYZ масштаб камеры, облака и hit-test до привязки.
+- Изолированная панель старта и ограничение размеров HUD на компактных экранах.
+- Регрессия: новый тест по журналу 5.5.0 и тест согласованной масштабированной позы.
+
+## 5.7.0
+- ТИ ориентированы по линии ТИ → корзина в Lite, редакторе и AR Pro.
+- Старт XR8 без обязательной калибровки и поиска пола, активная отмена.
+- Responsive по умолчанию, дополнительная стабилизация выключена.
+- Проверка скачков и вертикального дрейфа, контролируемый переход в Lite при отказе трекинга.
+
+## 5.8.0
+- Restored approximate Lite navigation after XR tracking loss; direction badges for off-screen and far targets.
+- XR8 bounded relocalization using common stationary points and longer recovery window; reduced DOM compass churn.
+
+## 5.9.0
+- Отдельный экспериментальный Lite+: визуальная одометрия по текстуре земли, совместно с ориентацией устройства; карта и расстояния обновляются, цели остаются в локальной системе координат.
+- Демо 2/5 м, постановка ТИ по прицелу, рабочий режим от известной стартовой точки, параметры камеры, диагностический журнал, защита от потери трекинга.
+- Обычный Lite, WebXR и XR8 остаются доступны. См. RELEASE-5.9.0.md.

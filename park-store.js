@@ -1,4 +1,4 @@
-import {normalize,valid,distance} from './core.js?v=453';
+import {normalize,valid,distance} from './core.js?v=641';
 export const PARK_KEY='dg-parks-v1';
 export const LAYER_KEY='dg-map-layer';
 const ownId=/^(?:custom-[a-zA-Z0-9-]{1,80}|metrix-\d{1,12})$/;
@@ -39,6 +39,6 @@ export async function fetchMetrix(input,code='',fetcher=fetch){
   throw Error('Для нового лейаута нужен интеграционный код Metrix (настройки аккаунта).');
  }
  const u=new URL('https://discgolfmetrix.com/api.php');u.searchParams.set('content','course');u.searchParams.set('id',id);u.searchParams.set('code',code.trim());
- let r;try{r=await fetcher(u.href,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:globalThis.AbortSignal?.timeout?.(20000)})}catch{throw Error('Не удалось соединиться с Metrix. Проверьте интернет и повторите.')}if(!r.ok)throw Error('Metrix: HTTP '+r.status);const data=await r.json();return fromMetrix(data,id);
+ let r;try{r=await fetcher(u.href,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:globalThis.AbortSignal?.timeout?.(20000)})}catch{throw Error('Не удалось соединиться с Metrix. Проверьте интернет и повторите.')}if(!r.ok)throw Error('Metrix: HTTP '+r.status);const data=await r.json();if(globalThis.window?.dispatchEvent&&typeof CustomEvent!=="undefined")window.dispatchEvent(new CustomEvent("dg-inspect",{detail:{data,id}}));return fromMetrix(data,id);
 }
 export function importParkJSON(value){const p=value?.park??value;return normalizePark(p)}

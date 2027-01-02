@@ -394,3 +394,100 @@ main dialog[open],main #parkEditor[open],main #metrixDialog[open],#nav #navigati
 }
 .orb{right:39%;bottom:12%}@media(max-width:360px){#setup #playScan{padding-left:12px}.disc{right:-10%}.orb{display:none}}
 #floorAlternative #skipFloor{grid-column:1/-1;grid-row:1;background:#a2f5cd;color:#10242a}
+#homeUpdate,#roundUpdate{display:block;width:100%;padding:10px 12px;border:1px solid #ffffff25;background:#1019319e;color:#a6f1db;font-size:14px;min-height:42px;margin:6px 0 12px;border-radius:15px}
+.fieldHelp b{display:block;color:#a3dcff;margin:18px 0 4px;font-size:16px}
+.fieldHelp p,.fieldHelp a{display:block;font:400 15px/1.45 system-ui;color:#e4ecff;margin:6px 0 10px}
+.fieldHelp a{background:#345de0;color:white;border-radius:12px;padding:12px;text-align:center}
+#surveyHUD{width:90vw;z-index:11}#pinAB{background:#145a59;color:white;padding:10px 20px;min-height:44px}
+#testGuide[open]{display:block;position:fixed;inset:0;margin:auto;max-height:85dvh;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;z-index:500}
+#testGuide .checkHead{position:sticky;top:0;background:#18262d;display:flex;align-items:center;justify-content:space-between;z-index:2}
+#testGuide .checkHead button{width:auto;padding:10px 15px}
+#testGuide textarea{width:100%;font-size:16px}
+#testGuide .checkCard{margin:12px 0;padding:14px;background:#ffffff0b;border-radius:16px}
+.checkCard summary{cursor:pointer;font-weight:700;color:#9be0ff}
+.checkCard li{margin:8px 0;line-height:1.45}
+.checkCard ol{padding-left:22px}
+#surveyTip:not([hidden]){position:fixed;bottom:53%;left:5vw;width:90vw;padding:10px;background:#101c2fea;color:white;border-radius:14px;font-size:15px;line-height:1.3;text-align:center}
+body:has(#surveyFinish:not([hidden])) #xrTools{top:57%;flex-direction:row;align-items:center;justify-content:center}
+body:has(#surveyFinish:not([hidden])) #xrTools :is(#xrQuick,#vQuick,#xrHint){display:none}
+body:has(#surveyFinish:not([hidden])) #nav :is(#navigationCard,#mapActions,#miniWrap,#sim,footer){visibility:hidden}
+#surveyFinish:not([hidden]),#pinAB:not([hidden]){min-height:48px;width:auto;padding:10px 16px}
+#surveyResult[open]{display:block;position:fixed;inset:0;margin:auto;max-height:85dvh;overflow:auto;overscroll-behavior:contain;z-index:500;pointer-events:auto}
+#surveyResult #surveyClose{position:sticky;top:0;z-index:2;width:auto;margin:0 0 8px auto;background:#344665;color:white;min-height:44px}
+#surveyValue{display:block;color:#9bffdf;font-size:23px;margin:12px 0}
+#surveyResult #surveyPlot{position:static;inset:auto;width:100%;height:auto;max-height:25dvh;object-fit:contain;background:#102332;border-radius:12px;margin:10px auto}
+#surveyResult #surveyPlot[hidden],#surveyExport[hidden],#surveyReview[hidden]{display:none!important}
+#surveyMeaning{line-height:1.45}
+#setup #scanSign,#setup #makeSigns{display:block;width:100%;margin:8px 0;padding:14px 12px;border-radius:16px;background:#2249bc;color:white;font-size:16px}
+#setup #makeSigns{background:#ffffff12;border:1px solid #ffffff36}
+#signSelect{width:100%;max-width:100%}
+#helloPark{padding:10px 0;font-size:14px;line-height:1.35}
+#helloTitle{color:#9dfbe6}
+.training #mapDialog:has(#walk:not([hidden])){display:flex;flex-direction:column;overflow:auto}
+.training #mapDialog:has(#walk:not([hidden])) #osm{height:auto;flex:1;min-height:180px}
+#mapDialog:not([open]){display:none!important}
+#tagTools:not([hidden]){position:fixed;top:34%;left:5%;width:90%;padding:8px;border-radius:16px;background:#102237ea;text-align:center;font-size:13px}
+#tagTools button{min-height:40px;margin:3px}
+#tagTools:not([hidden]):has(#alignTag:not([hidden])):after{content:'＋';position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:30px;color:white;text-shadow:0 0 3px black}
+#routeScan #routeVideo{position:static;width:100%;height:auto;max-height:38dvh;object-fit:contain}
+#routeScan [hidden],#compareBar[hidden]{display:none!important}
+#routePreview{white-space:pre-line}
+#routeScan #routeCancel{position:sticky;top:0;z-index:1}
+#compareBar>div{display:flex;gap:6px}
+#compareBar button{padding:9px 5px;min-height:42px;width:auto;flex:1;font-size:13px;margin:3px 0}
+#compareBar #mapManual{background:#2059cf;color:white}
+#compareBar #mapGPS{background:#ffab31;color:#252014}
+#compareBar #mapBoth{flex:0 0 52px}
+#compareHint{display:block;font-size:12px;padding:4px 0 8px}
+#mapDialog:has(#compareBar:not([hidden])) #osm{height:calc(100% - 146px)}
+#community{padding:14px;background:#172842ba;border:1px solid #ffffff25;border-radius:20px;margin-bottom:12px}
+#community h2{margin:0;font-size:21px}
+#community p,#publishMenu p{font-size:14px;line-height:1.45}
+#sharedList{max-height:34dvh;overflow:auto}
+#sharedList button{width:100%;margin:4px 0;padding:13px;border-radius:14px;text-align:left;background:#315ded;color:#fff}
+#publishMenu{padding:12px;background:#101d31aa;border-radius:14px;margin:12px 0}
+#publishMenu a{color:#8adfff}
+#publishKey{width:100%;font-size:16px}
+#setup #organizerOpen{background:#263c49;color:#fff;text-align:left;border:1px solid #ffffff24;border-radius:19px;padding:17px;font-size:17px;font-weight:650}#publishMenu{width:min(94vw,480px);max-height:85dvh;overflow:auto}#publishMenu button,#publishMenu select{width:100%;margin:6px 0}#publishMenu h2{margin:0 0 10px}#signImport{margin:10px 0}
+
+#setup #playScan[hidden]{display:none!important}#setup #choosePlayPark{background:linear-gradient(120deg,#345fea,#6849df);color:white;text-align:left;padding:20px;border-radius:18px;font-size:23px}#choosePlayPark small{display:block;font-size:13px;margin-top:5px}#community:not([open]){display:none!important}#community[open]{max-height:85dvh;overflow:auto;width:min(92vw,480px);margin:auto}#community button{width:100%;margin:5px 0}#community h3{font-size:15px}#wallCamera{position:fixed!important;inset:0!important;width:100vw!important;height:100%!important;object-fit:fill;pointer-events:none}
+.wallNote{display:none}
+body:has(#wallCamera) .wallNote{display:block;color:white}
+#wallMode{border-radius:16px;background:#233b56;font-size:14px;padding:12px}
+#warm{pointer-events:auto;background:#102337f5;border:1px solid #ffffff36;border-radius:20px;padding:12px 15px;display:grid;gap:7px;text-align:left;color:white;width:100%}
+#warm[hidden],#warmLite[hidden],#next[hidden]{display:none!important}
+#warm strong{font-size:17px;color:#95ffdd}
+#warm small{font-size:14px;line-height:1.35;color:#f0f7ff}
+#warm div{display:flex;gap:8px}
+#warm button{flex:1;background:#28435c;color:white;font-size:14px;padding:10px 6px}
+body.wall-wait #xrQuick,body.wall-wait #xrHint,body.wall-wait #scale,body.wall-wait #teeDist,body.wall-wait #basketDist{visibility:hidden}
+#strideBox{max-width:min(340px,94vw);padding:12px;background:#102337f5;border:1px solid #ffffff44;border-radius:16px;pointer-events:auto;font:15px/1.35 system-ui;color:white;text-align:center}
+#strideBox strong{display:block;color:#94ffea}
+#strideBox button{font-size:14px;padding:10px;margin:4px 2px}
+#strideCancel{background:#32445b;color:white}
+#strideBox:not([hidden])~:is(#xrQuick,#vQuick,#xrHint){display:none!important}
+#strideOpen[hidden],#strideBox[hidden]{display:none!important}
+.phoneGuide{display:none}
+.guideOn .phoneGuide{display:block;position:absolute;right:26px;top:10px;width:18px;height:31px;border:2px solid #96ffdf;border-radius:5px;animation:pushPhone 2s infinite ease-in-out}
+.guideOn .phoneGuide:after{content:"";position:absolute;left:4px;right:4px;bottom:2px;border-bottom:2px solid}
+#warm{position:relative}
+#warmTitle{padding-right:34px}
+@keyframes pushPhone{0%,100%{transform:scale(1.05);box-shadow:0 0 0 0 #92fff740}50%{transform:scale(.62);box-shadow:0 0 0 10px #92fff720}}
+@media(prefers-reduced-motion:reduce){.phoneGuide{animation:none!important}}
+#liveSave[hidden]{display:none!important}
+#xrTools #liveSave{color:#95ffe8}
+#floorAlternative{flex-wrap:wrap}
+#floorSave{pointer-events:auto}
+
+#scaleChoice{padding:14px;background:#172d46;border:1px solid #ffffff24;border-radius:16px;text-align:left;color:white}
+#scaleChoice label{font-size:15px;display:block}
+#scaleChoice select,#heightCm{display:block;width:100%;margin:7px 0;padding:9px;accent-color:#92ffdd}
+#heightText{float:right;color:#92ffdd;font-weight:700}
+#scaleChoice small{font-size:13px;color:#d4e5ef}
+#scaleChoice[hidden],#heightControls[hidden]{display:none!important}
+#warm #roomSkip[hidden],#warm #roomProgress[hidden],#warm #roomInfo[hidden]{display:none}
+#roomProgress{width:100%;height:7px;accent-color:#95ffdd}
+#roomInfo{color:#95ffdd!important;font-size:13px!important;font-variant-numeric:tabular-nums}
+#warm.guideOn .phoneGuide{animation-name:roomMove}
+@keyframes roomMove{0%,100%{transform:translateX(0)}50%{transform:translateX(16px)}}
+#warm #roomMotion[hidden]{display:none}

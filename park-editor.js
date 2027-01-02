@@ -1,7 +1,7 @@
-import {pinch} from './pinch.js?v=453';
-import {complete,emptyHole,newPark,readParks,savePark,deletePark,fetchMetrix,importParkJSON,normalizePark} from './park-store.js?v=453';
-import {merc,unmerc,viewport,tileURL,credit} from './map-layer.js?v=453';
-import {distance} from './core.js?v=453';
+import {pinch} from './pinch.js?v=641';
+import {complete,emptyHole,newPark,readParks,savePark,deletePark,fetchMetrix,importParkJSON,normalizePark} from './park-store.js?v=641';
+import {merc,unmerc,viewport,tileURL,credit} from './map-layer.js?v=641';
+import {distance} from './core.js?v=641';
 export function initParkEditor({getLayer,setLayer,onSaved}){
  const $=id=>document.getElementById(id);
  let draft=null,selected=0,target='tee',center=[55.70429,37.55693],zoom=17,drag=null,fix=null,gpsToken=0,dirty=false,tilesKey='',importing=false;
@@ -48,8 +48,11 @@ export function initParkEditor({getLayer,setLayer,onSaved}){
  };
  $('parkExport').onclick=()=>{try{const park=normalizePark({...draft,name:$('parkName').value});const blob=new Blob([JSON.stringify({schema:1,park},null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=park.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}catch(e){status(e.message)}};
  $('parkImportFile').onchange=async e=>{try{const f=e.target.files?.[0];if(!f)return;if(f.size>1000000)throw Error('Файл слишком большой');const p=importParkJSON(JSON.parse(await f.text()));if(readParks().some(x=>x.id===p.id)&&!confirm('Заменить существующий парк?'))return;$('metrixDialog').close();open(p);dirty=true;status('Проверьте точки и сохраните парк')}catch(e){$('importStatus').textContent=e.message}finally{e.target.value=''}};
- $('importOpen').onclick=()=>{$('importStatus').textContent='';$('metrixDialog').showModal()};$('importClose').onclick=()=>$('metrixDialog').close();
- $('importMetrix').onclick=async()=>{if(importing)return;importing=true;$('importMetrix').disabled=true;$('importStatus').textContent='Получаем координаты…';try{const p=await fetchMetrix($('metrixLink').value,$('metrixCode').value);if(readParks().some(x=>x.id===p.id)&&!confirm('Заменить сохранённый лейаут данными Metrix?'))return;if(!$('metrixDialog').open)return;$('metrixCode').value='';$('metrixDialog').close();open(p);dirty=true;status(complete(p)?'Metrix: все точки получены. Проверьте и сохраните.':'Metrix: часть координат отсутствует. Добавьте их вручную.')}catch(e){$('importStatus').textContent=e.message}finally{importing=false;$('importMetrix').disabled=false}};
+ const codeKey='dg-metrix-integration-code';
+ function restoreCode(){try{$('metrixCode').value=localStorage.getItem(codeKey)||''}catch{}$('metrixCodeState').textContent=$('metrixCode').value?'Код сохранён в этом браузере. Можно заменить.':'Код хранится только в этом браузере.'}
+ $('forgetMetrixCode').onclick=()=>{try{localStorage.removeItem(codeKey)}catch{}$('metrixCode').value='';restoreCode()};
+ $('importOpen').onclick=()=>{restoreCode();$('importStatus').textContent='';$('metrixDialog').showModal()};$('importClose').onclick=()=>$('metrixDialog').close();
+ $('importMetrix').onclick=async()=>{if(importing)return;importing=true;$('importMetrix').disabled=true;$('importStatus').textContent='Получаем координаты…';try{const code=$('metrixCode').value.trim();const p=await fetchMetrix($('metrixLink').value,code);if(code){try{localStorage.setItem(codeKey,code)}catch{}};if(readParks().some(x=>x.id===p.id)&&!confirm('Заменить сохранённый лейаут данными Metrix?'))return;if(!$('metrixDialog').open)return;$('metrixDialog').close();open(p);dirty=true;status(complete(p)?'Metrix: все точки получены. Проверьте и сохраните.':'Metrix: часть координат отсутствует. Добавьте их вручную.')}catch(e){$('importStatus').textContent=e.message}finally{importing=false;$('importMetrix').disabled=false}};
  window.addEventListener('resize',()=>{if($('parkEditor').open)draw()});
  return {open,refresh};
 }
