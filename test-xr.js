@@ -41,11 +41,11 @@ class Session extends EventTarget{visibilityState='visible';async requestReferen
 let vibrations=0;
 Object.defineProperty(globalThis,'navigator',{value:{xr:{isSessionSupported:async()=>true,requestSession:async()=>{if(failRequest)throw Error('Mock camera unavailable');xrSession=new Session;return xrSession}},vibrate(){vibrations++}}});
 globalThis.alert=(e)=>{throw Error(e)};
-let scanLaunch=true,rehearsal=false,fieldMode=false,fieldFrames=0,lastFieldPose=null,fieldData=null,manualNorth=false,northCommand=null,demoMode=true,positionMode='auto',anchorRevision=0,playerElevation=0,localNeedsAnchor=false,trackStatus='none';
+let tagFix=null,tagHeading=null,scanLaunch=true,rehearsal=false,fieldMode=false,fieldFrames=0,lastFieldPose=null,fieldData=null,manualNorth=false,northCommand=null,demoMode=true,positionMode='auto',anchorRevision=0,playerElevation=0,localNeedsAnchor=false,trackStatus='none';
 let mode='lite',endReasons=[],readyCalls=0,fastFloor=false,floorMemory=null,memoryWrites=0;
 let active=true,phase=1,aligns=0,pauses=0,resumes=0,begins=0,moves=0,placements=0,simMode='park',localPristine=false,localEpoch=1,virtualMotion={east:0,north:0};
 let position=[55.71,37.54],hole={number:6,par:3,length:87,tee:[55.71005,37.54],basket:[55.71084,37.54]};
-const controller=await initXR({pauseCamera:()=>{pauses++;mode='pro-starting'},resumeCamera:r=>{resumes++;endReasons.push(r.reason);mode=r.reason==='lite'?'lite':'pro-paused'},onSessionReady:()=>{readyCalls++;mode='pro-active'},rememberFloor:m=>{floorMemory=m;memoryWrites++},beginDemo:()=>begins++,fieldFrame:p=>{fieldFrames++;lastFieldPose=p;return p?fieldData:null},reportTracking:t=>{if(t==='recovered')localNeedsAnchor=false;trackStatus=t;if(t==='lost'&&positionMode==='local')localNeedsAnchor=true},state:()=>({scanLaunch,rehearsal,fieldMode,active,demo:demoMode,position,positionMode,anchorRevision,playerElevation,localNeedsAnchor,heading:0,manualNorth,northCommand,source:'Компас',fresh:true,hole,phase,simMode,localPristine,localEpoch,virtualMotion,mode,fastFloor,floorMemory}),placeLocalTee:({viewer,hit,offset})=>{assert.equal(simMode,'local');placements++;localPristine=false;hole=localTeeFromHit(position,hole,viewer,hit,offset);return hole},movePhysical:(az,m)=>{moves++;position=destinationPoint(position,az,m)},alignLocal:()=>aligns++,reportHeading:()=>{},loadThree:async()=>T});
+const controller=await initXR({pinPlayer:p=>{position=p;anchorRevision++;localNeedsAnchor=false},pauseCamera:()=>{pauses++;mode='pro-starting'},resumeCamera:r=>{resumes++;endReasons.push(r.reason);mode=r.reason==='lite'?'lite':'pro-paused'},onSessionReady:()=>{readyCalls++;mode='pro-active'},rememberFloor:m=>{floorMemory=m;memoryWrites++},beginDemo:()=>begins++,fieldFrame:p=>{fieldFrames++;lastFieldPose=p;return p?fieldData:null},reportTracking:t=>{if(t==='recovered')localNeedsAnchor=false;trackStatus=t;if(t==='lost'&&positionMode==='local')localNeedsAnchor=true},state:()=>({xrTrack:trackStatus,tagFix,tagHeading,scanLaunch,rehearsal,fieldMode,active,demo:demoMode,position,positionMode,anchorRevision,playerElevation,localNeedsAnchor,heading:0,manualNorth,northCommand,source:'Компас',fresh:true,hole,phase,simMode,localPristine,localEpoch,virtualMotion,mode,fastFloor,floorMemory}),placeLocalTee:({viewer,hit,offset})=>{assert.equal(simMode,'local');placements++;localPristine=false;hole=localTeeFromHit(position,hole,viewer,hit,offset);return hole},movePhysical:(az,m)=>{moves++;position=destinationPoint(position,az,m)},alignLocal:()=>aligns++,reportHeading:()=>{},loadThree:async()=>T});
 assert.equal(els.xrStart.disabled,false);
 await els.xrStart.onclick();let renderer=lastRenderer;
 assert.equal(begins,1);assert.equal(pauses,1);assert.ok(classes.has('floor-scanning'));assert.equal(els.floorConfirm.disabled,true);
@@ -187,4 +187,109 @@ scanLaunch=false;mode='pro-paused';await els.resumeXR.onclick();renderer=lastRen
 assert.equal(els.floorScanPanel.hidden,true);assert.ok(obj('tee').visible)
 await els.xrReset.onclick();assert.equal(els.floorScanPanel.hidden,false)
 els.skipFloor.onclick();frame([]);assert.equal(els.floorScanPanel.hidden,true);assert.ok(obj('tee').visible)
+await xrSession.end()
+
+demoMode=false;positionMode='local';rehearsal=false;anchorRevision++;localNeedsAnchor=false;
+position=hole.tee.slice();phase=0;mode='pro-paused';scanLaunch=false;
+await els.resumeXR.onclick();renderer=lastRenderer;
+frame([],false);frame([],false);frame([]);
+assert.equal(localNeedsAnchor,false,'startup without pose must preserve selected tee');
+assert.ok(obj('tee').visible&&obj('basket').visible,'both targets after warmup');
+frame([],false);assert.equal(localNeedsAnchor,true,'real loss after binding');
+await xrSession.end()
+
+mode='pro-paused';localNeedsAnchor=false;anchorRevision++;phase=0
+hole={number:1,par:3,length:87,tee:[55.71078,37.54],basket:[55.71,37.54]}
+position=[55.710009,37.54]
+await els.resumeXR.onclick();renderer=lastRenderer;frame([])
+const light=obj('tee').children.find(x=>x.name==='teeBeam')
+assert.ok(light.visible)
+for(let i=0;i<3;i++){
+ phase=1;frame([]);assert.equal(light.visible,false)
+ phase=0;frame([]);assert.ok(light.visible&&light.children[0].material.opacity>0,'return to tee at 86 m')
+}
+position=hole.tee.slice();anchorRevision++;frame([]);assert.equal(light.visible,false)
+phase=1;frame([]);phase=0;frame([]);assert.equal(light.visible,false)
+viewerPosition={x:0,y:1.35,z:0}
+await els.parkPin.onclick()
+for(let i=0;i<12;i++)frame([hit(0,.35,-1.5)])
+assert.equal(els.floorConfirm.disabled,false)
+els.floorConfirm.onclick();frame([])
+for(let i=0;i<10;i++){
+ viewerPosition.x+=.1;frame([])
+ assert.ok(Math.abs(obj('tee').position.x-.35)<1e-6&&Math.abs(obj('tee').position.z+1.5)<1e-6)
+}
+viewerPosition.x=0
+await xrSession.end()
+
+for(const [x,y,z] of [[.35,0,-1.5],[-.65,-.2,-2.1]]){
+ mode='pro-paused';localNeedsAnchor=false;anchorRevision++;phase=0
+ position=hole.tee.slice();playerElevation=0;scanLaunch=true;floorMemory=null
+ const rev=anchorRevision,coords=JSON.stringify(hole)
+ await els.resumeXR.onclick();renderer=lastRenderer
+ for(let i=0;i<12;i++)frame([hit(y,x,z)])
+ assert.equal(obj('tee').visible,false)
+ els.floorConfirm.onclick();frame([])
+ assert.equal(anchorRevision,rev)
+ assert.equal(JSON.stringify(hole),coords)
+ assert.ok(Math.abs(obj('tee').position.x)<1e-6&&Math.abs(obj('tee').position.z)<1e-6)
+ assert.ok(Math.abs(obj('tee').position.y-y)<1e-6)
+ await xrSession.end()
+}
+scanLaunch=false
+// A locked screen can suspend the session or destroy it entirely.
+mode='pro-paused';localNeedsAnchor=false;positionMode='local';demoMode=false;rehearsal=false
+phase=1;position=hole.tee.slice();anchorRevision++
+await els.resumeXR.onclick();renderer=lastRenderer;frame([])
+const beforeLock=position.slice()
+xrSession.visibilityState='hidden';xrSession.dispatchEvent(new Event('visibilitychange'));frame([])
+xrSession.visibilityState='visible';xrSession.dispatchEvent(new Event('visibilitychange'))
+viewerPosition={...viewerPosition,x:viewerPosition.x+4}
+frame([],false);for(let i=0;i<8;i++)frame([])
+assert.ok(obj('tee').visible&&obj('basket').visible&&!localNeedsAnchor,'restore local markers after unlock')
+assert.deepEqual(position,beforeLock)
+await xrSession.end()
+mode='pro-paused';localNeedsAnchor=true
+await els.resumeXR.onclick();renderer=lastRenderer;frame([],false)
+for(let i=0;i<8;i++)frame([])
+assert.ok(obj('tee').visible&&obj('basket').visible&&!localNeedsAnchor,'restore local markers in new session')
+assert.deepEqual(position,beforeLock)
+viewerPosition={...viewerPosition,x:viewerPosition.x+8}
+for(let i=0;i<8;i++)frame([])
+assert.ok(!obj('tee').visible,'unrelated sudden jump still blocked')
+await xrSession.end()
+tagFix={time:Date.now(),camera:1.2,err:.3};tagHeading=90
+viewerPosition={x:0,y:1.35,z:0};phase=0;mode='pro-paused';localNeedsAnchor=false;anchorRevision++
+await els.resumeXR.onclick();renderer=lastRenderer;frame([])
+assert.ok(Math.abs(obj('tee').position.y-.15)<.001,'height from tag')
+assert.ok(Math.abs(obj('basket').position.x)>60,'marker yaw')
+await els.xrReset.onclick()
+for(let i=0;i<9;i++)frame([hit(0)])
+assert.match(els.floorMeasure.textContent,/15 см/)
+els.floorConfirm.onclick();frame([])
+assert.ok(Math.abs(obj('tee').position.y)<.001,'confirmed floor overrides tag')
+// Guided comparison UX records a real sequence of mock WebXR poses.
+assert.equal(els.compareOpen.disabled,false)
+els.compareOpen.onclick()
+for(let i=0;i<6;i++)frame([])
+assert.equal(els.compareStep.disabled,false)
+els.compareStep.onclick()
+for(let i=0;i<20;i++){viewerPosition={...viewerPosition,z:viewerPosition.z-.1};frame([])}
+for(let i=0;i<6;i++)frame([])
+assert.equal(els.compareStep.disabled,false)
+els.compareStep.onclick()
+for(let i=0;i<20;i++){viewerPosition={...viewerPosition,z:viewerPosition.z+.1};frame([])}
+for(let i=0;i<6;i++)frame([])
+assert.equal(els.compareStep.disabled,false)
+els.compareStep.onclick()
+assert.match(els.compareText.textContent,/2.00 м · возврат 0 см/)
+els.autoRun.onclick()
+for(let i=0;i<22;i++)frame([])
+for(const sign of [-1,1]){
+ for(let i=0;i<20;i++){viewerPosition={...viewerPosition,z:viewerPosition.z+sign*.1};frame([])}
+ for(let i=0;i<22;i++)frame([])
+}
+assert.match(els.compareStatus.textContent,/ошибка возврата 0 см/)
+els.compareClose.onclick()
+assert.equal(els.compareBox.hidden,true)
 await xrSession.end()

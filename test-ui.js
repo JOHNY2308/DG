@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const html=readFileSync('index.html','utf8');
+const html=readFileSync(process.env.WALL_SKIP_TEST?'wall8.html':'index.html','utf8');
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length);
 for(const id of ['xrReset','xrResetSettings','xrAlign','xrExit','xrDiag','mapButton','miniWrap','miniTiles','miniCredit','mapDialog','zoomIn','zoomOut','centerMap','simToggle','local','teleport','prevHole','nextHole','chooseHole','teeTarget','basketTarget','go','demo','resume','refreshApp','retry','calibrate','next'])assert.ok(ids.includes(id),id);
 let ctx=new Proxy({}, {get:(o,k)=>k==='createLinearGradient'?()=>({addColorStop(){}}):k in o?o[k]:()=>{}});
@@ -20,7 +20,7 @@ class El {
  getContext(){return ctx}
  play(){return Promise.resolve()}
 }
-const els=Object.fromEntries(ids.map(id=>[id,new El(id)]));
+const els=Object.fromEntries(ids.map(id=>[id,new El(id)]));els.playScan.hidden=true;
 const moves=[-90,0,180,90].map(m=>{const el=new El;el.dataset.move=m;return el});
 const winHandlers={},docHandlers={};
 globalThis.document={getElementById:id=>{assert.ok(els[id],'Missing DOM id '+id);return els[id]},createElement:()=>new El,querySelectorAll:s=>s==='[data-move]'?moves:[],hidden:false,addEventListener:(k,fn)=>(docHandlers[k]??=[]).push(fn),body:new El};
@@ -28,7 +28,7 @@ globalThis.window={addEventListener:(k,fn)=>winHandlers[k]=fn,removeEventListene
 let time=1000;Object.defineProperty(globalThis,'performance',{value:{now:()=>time}});
 globalThis.devicePixelRatio=1;globalThis.Image=El;globalThis.Option=class{constructor(text,value){this.text=text;this.value=value}};
 const tabStorage=new Map;globalThis.sessionStorage={getItem:k=>tabStorage.get(k)??null,setItem:(k,v)=>tabStorage.set(k,v),removeItem:k=>tabStorage.delete(k)};
-const storage=new Map;globalThis.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
+const storage=new Map;if(process.env.HORIZON_TEST)storage.set('dg-vertical-calibration','-8');globalThis.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
 globalThis.fetch=async url=>({ok:!url.includes('40885'),json:async()=>JSON.parse(readFileSync(url.includes('version.json')?'version.json':'courses/42807.json','utf8'))});
 let raf;globalThis.requestAnimationFrame=fn=>raf=fn;
 let gps,stopped=0,opened=0,wakes=0,releases=0;
@@ -41,16 +41,117 @@ const text=(id)=>els[id].textContent;
 const pressed=id=>els[id].attributes['aria-pressed'];
 const tick=()=>{time+=300;raf()};
 document.querySelector=s=>s==='.hub'?{}:null
-const app=await import('./app.js');await settle();await settle();
+if(process.env.GUEST){
+ const {encodePark}=await import('./guest.js')
+ const hs=[{number:1,tee:[50,36],basket:[50.001,36],par:3,length:111},{number:2,tee:[50.002,36],basket:[50.003,36],par:4,length:111}]
+ globalThis.location={hash:'#park='+encodePark('Тестовый парк',hs,1,2,'custom-abc'),pathname:'/index.html',search:''}
+ globalThis.history={replaceState(){location.hash=''}}
+}
+if(process.env.LINK_TEST){
+ globalThis.location={hash:'#basket-1',pathname:'/index.html',search:''}
+ globalThis.history={replaceState(){location.hash=''}}
+}
+if(process.env.PUBLIC_TEST){
+ globalThis.location=new URL('https://example.org/DG/')
+ const oldFetch=fetch
+ globalThis.fetch=async (url,opts)=>url==='./parks.php'?{ok:true,json:async()=>({revision:1,writable:true,parks:[{id:'metrix-42807',name:'Общий тест',holes:[{number:'1',tee:[55,37],basket:[55.001,37],par:3}]}]})}:oldFetch(url,opts)
+}
+if(process.env.WALL_SKIP_TEST){
+ globalThis.location=new URL('https://example.org/DG/?engine=8')
+ globalThis.innerWidth=390;globalThis.innerHeight=844
+ document.body.classList.contains=()=>false
+ document.body.prepend=()=>{}
+ document.removeEventListener=()=>{}
+ El.prototype.remove=()=>{}
+ const mod={pipelineModule:()=>({})}
+ window.THREE={}
+ window.XR8={XrController:{...mod,configure(){}},Threejs:mod,GlTextureRenderer:mod,addCameraPipelineModules(){},run(){},stop(){stopped++},clearCameraPipelineModules(){}}
+ els.scaleType.value='responsive';els.heightCm.value='150'
+}
+const app=await import(process.env.WALL_SKIP_TEST?'./wall8/app.js':'./app.js');await settle();await settle();
+click("homeChecks");assert.ok(els.testGuide.open);click("testClose");assert.ok(!els.testGuide.open);click("homeChecks");click("checksDone");assert.ok(!els.testGuide.open)
+assert.equal(els.expHome.checked,false)
+els.expHome.checked=true;els.expHome.onchange()
+assert.equal(els.expRound.checked,true)
+assert.equal(storage.get(process.env.WALL_SKIP_TEST?'wall8-dg-reserve-602':'dg-reserve-602'),'1')
+els.expRound.checked=false;els.expRound.onchange()
+assert.equal(els.expHome.checked,false)
+assert.equal(storage.get(process.env.WALL_SKIP_TEST?'wall8-dg-reserve-602':'dg-reserve-602'),'0')
+if(process.env.LITE_FALLBACK_TEST){
+ const painted=[]
+ ctx.fillText=(label)=>painted.push(label)
+ ctx.measureText=(label)=>({width:String(label).length*6})
+ els.ar.clientWidth=390;els.ar.clientHeight=844
+ await click('goLite');await settle();click('positionOpen');click('anchorTee')
+ click('nextHole')
+ app.pauseForXR();app.markXRReady()
+ const title=text('courseTitle'),distanceBefore=text('teeDist')
+ app.handleXREnd({reason:'tracking-fallback',message:'8th Wall потерял позицию камеры'})
+ assert.equal(els.xrResumePanel.hidden,false)
+ assert.match(text('resumeDetail'),/8th Wall/)
+ click('resumeLite')
+ await settle()
+ winHandlers.deviceorientationabsolute({type:'deviceorientationabsolute',alpha:0,beta:90,gamma:0,absolute:true})
+ tick()
+ assert.equal(text('courseTitle'),title)
+ assert.equal(text('teeDist'),distanceBefore)
+ assert.match(text('notice'),/последняя позиция/)
+ assert.match(text('gps'),/Последняя позиция/)
+ assert.ok(painted.some(s=>/ТИ 2 · ≈\d+ м/.test(s)),painted.join('|'))
+ assert.ok(painted.some(s=>/Корзина 2 · ≈\d+ м/.test(s)),painted.join('|'))
+ painted.length=0;click('basketTarget');tick()
+ assert.ok(painted.some(s=>/Корзина 2 · ≈\d+ м/.test(s)),painted.join('|'))
+ assert.ok(painted.some(s=>/ТИ 2 · ≈\d+ м/.test(s)),painted.join('|'))
+ click('correctBasket');assert.ok(els.positionDialog.open,'must not edit real park from stale position')
+ console.log('Lite fallback real app: manual position, both directional targets, phase switch, title, no stale edits OK')
+ process.exit(0)
+}
+if(process.env.WALL_SKIP_TEST){
+ await click('go');await settle();tick()
+ assert.equal(els.warm.hidden,false)
+ assert.equal(els.roomSkip.hidden,false)
+ assert.equal(els.roomSkip.disabled,false)
+ assert.equal(els.roomMeasure.hidden,true)
+ assert.equal(els.roomCapture.hidden,true)
+ const prev=opened
+ click('roomSkip');await settle();await settle();tick()
+ assert.equal(els.warm.hidden,true)
+ assert.equal(els.next.disabled,false)
+ assert.equal(opened,prev+1)
+ assert.equal(els.xrResumePanel.hidden,true)
+ console.log('actual app startup exit works without an XR8 frame');process.exit(0)
+}
+if(process.env.PUBLIC_TEST){
+ assert.equal(els.playScan.hidden,true)
+ assert.equal(els.sharedList.children.length,1)
+ assert.equal(els.localPlayList.children.length,0);assert.match(els.sharedList.children[0].textContent,/Palace of Pioneers/)
+ els.sharedList.children[0].onclick();assert.equal(els.playScan.hidden,false);await click("playScan");await settle();tick()
+ assert.equal(els.mapDialog.open,true)
+ assert.match(text('helloTitle'),/Общий тест/);assert.equal(text('teeDist'),'0 м');assert.equal(text('basketDist'),'111 м')
+ assert.doesNotMatch(text('helloGuide'),/Вы здесь/)
+ assert.equal(storage.has('dg-parks-v1'),false)
+ console.log('Clean phone public launch OK');process.exit(0)
+}
+if(process.env.GUEST){
+ tick();assert.ok(els.mapDialog.open,text('scanError'));assert.match(text('helloTitle'),/Тестовый парк · Корзина №2/);assert.match(text('helloGuide'),/ТИ 1/);assert.equal(text('teeDist'),'334 м');console.log('Guest park OK');process.exit(0)
+}
+if(process.env.UPDATE_TEST){
+ let reloads=0
+ globalThis.location={href:'https://example.org/DG/',replace(url){reloads++;this.href=url}}
+ globalThis.fetch=async()=>({ok:true,json:async()=>({version:'9.0.0'})})
+ await click('homeUpdate');assert.equal(reloads,1)
+ await click('startLocal');await click('roundUpdate');assert.equal(reloads,1)
+ assert.match(text('roundUpdate'),/После раунда/);console.log('Updates OK');process.exit(0)
+}
 if(process.env.PRO_TEST){
  navigator.xr={};let launches=0
  els.xrNav.onclick=()=>{launches++;app.pauseForXR();app.markXRReady()}
  const path=process.env.PRO_TEST
  if(path==='qr'){await click('playScan');await settle();assert.equal(opened,0);assert.equal(launches,0);click('walk')}
  else click(path)
- await settle();assert.equal(launches,1);assert.equal(opened,0);console.log(path,'Pro only OK');process.exit(0)
+ await settle();if(path==='demo'){assert.equal(launches,0);assert.equal(opened,1);console.log('Explicit Lite demo OK')}else{assert.equal(launches,1);assert.equal(opened,0);console.log(path,'Pro only OK')}process.exit(0)
 }
-if(process.env.QR_TEST){await click("playScan");await settle();tick();assert.ok(els.mapDialog.open,text("scanError"));click("walk");assert.equal(text("teeLabel"),"ТИ 1");assert.equal(text("basketDist"),"0 м");assert.equal(pressed("teeTarget"),"true");click("next");assert.equal(pressed("basketTarget"),"true");click("next");assert.equal(text("teeLabel"),"ТИ 2");console.log("QR OK");process.exit(0)}
+if(process.env.QR_TEST||process.env.LINK_TEST){if(!process.env.LINK_TEST)await click("playScan");await settle();tick();assert.ok(els.mapDialog.open,text("scanError"));click("walk");assert.equal(text("teeLabel"),"ТИ 1");if(process.env.LINK_TEST)assert.equal(text("basketDist"),"0 м");else assert.equal(text("teeDist"),"0 м");assert.equal(pressed("teeTarget"),"true");click("next");assert.equal(pressed("basketTarget"),"true");click("next");assert.equal(text("teeLabel"),"ТИ 2");console.log("QR OK");process.exit(0)}
 assert.equal(els.start.children.length,18);
 assert.match(text('dataStatus'),/18 отрезков · 1861 м · PAR 58/);
 await click('demo');await settle();tick();
@@ -66,6 +167,7 @@ await click('teleport');assert.equal(text('holeLabel'),'ТИ 1');assert.equal(te
 tick();assert.ok(els.miniTiles.children.length);assert.ok(els.miniTiles.children.every(i=>i.src.startsWith('https://tile.openstreetmap.org/')));
 click('mapButton');assert.equal(els.mapDialog.open,true);assert.ok(els.tiles.children.length);const tileURL=els.tiles.children[0].src;click('zoomIn');assert.notEqual(els.tiles.children[0].src,tileURL);click('zoomOut');click('centerMap');click('mapClose');assert.equal(els.mapDialog.open,false);
 click('settings');assert.equal(els.panel.open,true);
+if(process.env.HORIZON_TEST){assert.equal(storage.get('dg-vertical-calibration'),'0');assert.equal(storage.get('dg-vertical-calibration-before601'),'-8')}
 const angleBefore=storage.get('dg-vertical-calibration')
 click('vOpen');assert.equal(els.panel.open,false);assert.equal(els.visor.hidden,false)
 els.verticalQuick.oninput({target:{value:'3.2'}});click('vUp');assert.equal(text('verticalQuickValue'),'3.3°')
@@ -164,6 +266,12 @@ gps({coords:{latitude:59.9,longitude:30.3,accuracy:3}});tick()
 assert.equal(text('teeDist'),'0 м')
 winHandlers.deviceorientationabsolute({type:'deviceorientationabsolute',alpha:0,beta:90,gamma:0,absolute:true})
 click('fixAim');assert.equal(els.aimOverlay.hidden,false);click('aimOK');assert.equal(els.aimOverlay.hidden,true)
+click('basketTarget');click('northOpen');click('teeSight')
+assert.match(text('aimLabel'),/по координатам схемы/)
+assert.equal(els.aimOverlay.hidden,false);click('aimBack');assert.ok(els.northDialog.open)
+click('teeSight');click('aimOK');tick()
+assert.equal(els.aimOverlay.hidden,true);assert.equal(text('teeDist'),'0 м')
+assert.equal(pressed('basketTarget'),'true')
 assert.equal(storage.get('dg-coordinate-patches-v1'),patchFix)
 assert.equal(JSON.parse(tabStorage.get('dg-active-round-v1')).positionMode,'local')
 click('back')
@@ -176,7 +284,18 @@ gps({coords:{latitude:59.9,longitude:30.3,accuracy:3}});tick();assert.equal(text
 click('positionOpen');click('positionGPSReturn');assert.equal(JSON.parse(tabStorage.get('dg-active-round-v1')).positionMode,'local','declining bad GPS does not move player');
 click('anchorMap');assert.equal(els.mapPositionPick.hidden,false);const pe={pointerId:1,clientX:50,clientY:50,target:{closest:()=>false}};els.osm.onpointerdown(pe);els.osm.onpointerup(pe);assert.equal(els.mapPickConfirm.disabled,false);click('mapPickConfirm');assert.equal(els.mapDialog.open,false);
 const pLocal=JSON.parse(tabStorage.get('dg-active-round-v1')).position;gps({coords:{latitude:pLocal[0],longitude:pLocal[1],accuracy:3}});gps({coords:{latitude:pLocal[0],longitude:pLocal[1],accuracy:3}});gps({coords:{latitude:pLocal[0],longitude:pLocal[1],accuracy:3}});assert.match(text('positionGPS'),/GPS снова рядом/);
-click('positionOpen');click('positionGPSReturn');assert.equal(JSON.parse(tabStorage.get('dg-active-round-v1')).positionMode,'gps');click('back');
+click('positionOpen');click('positionGPSReturn');assert.equal(JSON.parse(tabStorage.get('dg-active-round-v1')).positionMode,'gps')
+click('mapButton');click('mapBoth');click('mapManual');assert.equal(JSON.parse(tabStorage.get('dg-active-round-v1')).positionMode,'local')
+click('mapClose')
+click('basketTarget');click('positionOpen');click('scanHere')
+assert.ok(els.routeScan.open)
+const {encodePark:makePin}=await import('./guest.js')
+els.routePaste.value='https://example.org/marker.html#entry='+makePin('Test',layout,0,1,'42807')
+click('routeRead');assert.equal(els.routeApply.hidden,false)
+click('routeApply');await settle();tick()
+assert.equal(pressed('basketTarget'),'true');assert.equal(text('basketDist'),'0 м')
+assert.ok(!els.routeScan.open)
+click('back');
 console.log('Real position: reject remote spoof even with 3m claimed accuracy, basket/map manual anchor, ignore GPS, recovery advice, explicit GPS return OK');
 
 // Elevation edits in demo, two-finger vertical gesture, no compass change, no real patch writes.
@@ -207,3 +326,9 @@ scene=editor.render(pro);const draft=scene.items.find(x=>x.k==='basket'&&x.numbe
 click('fieldSolo');scene=editor.render(pro);assert.equal(scene.items.length,1);assert.equal(scene.items[0].number,'2');assert.ok(scene.items[0].beam);assert.equal(pressed('fieldSolo'),'true');
 click('fieldCancelPoint');scene=editor.render(pro);assert.deepEqual(scene.items[0].p,testHoles[1].basket);click('fieldSolo');assert.equal(editor.render(pro).items.length,4);
 editor.close(true);console.log('AR Pro editor UI: all 3D targets, beam hit selection, drag preview, fixed range, solo, cancel OK');
+
+// 6.0.1 organizer and persistent Metrix code
+click('organizerOpen');assert.equal(els.publishMenu.open,true);click('publishClose');
+click('makeSigns');assert.equal(els.signChoose.open,true);assert.ok(els.signSelect.children.length);click('signClose');
+storage.set('dg-metrix-integration-code','test-code');click('importOpen');assert.equal(els.metrixCode.value,'test-code');click('importClose');click('importOpen');assert.equal(els.metrixCode.value,'test-code');click('forgetMetrixCode');assert.equal(storage.has('dg-metrix-integration-code'),false);click('importClose');
+console.log('Organizer, QR picker and persistent Metrix code OK');

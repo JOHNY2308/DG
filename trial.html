@@ -1,0 +1,15 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Тест 8th Wall · Disc Golf</title>
+<style>
+*{box-sizing:border-box}body{background:linear-gradient(160deg,#193a55,#101325);margin:0;min-height:100dvh;color:white;font:16px/1.4 system-ui}main,footer,header{max-width:480px;margin:auto;padding:16px}header,footer{position:fixed;z-index:3;inset:auto 0 0;background:#0c192ddd;padding-bottom:max(14px,env(safe-area-inset-bottom))}header{top:0;bottom:auto;padding-top:max(14px,env(safe-area-inset-top))}main{padding-top:max(92px,15vh)}a{color:#91fff2}button,select{font:inherit;width:100%;padding:13px;border-radius:15px;background:#233957;color:white;border:1px solid #ffffff45;margin:6px 0}button{background:#8cffda;color:#08212a;font-weight:700}button:disabled{opacity:.5}canvas{position:fixed;inset:0;width:100%!important;height:100%!important}i{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font:32px monospace;text-shadow:0 1px 4px black;z-index:2}small{color:#c6d5ec}h1{font-size:26px}
+</style><link rel="stylesheet" href="secondary.css?v=641">
+<canvas id="view" hidden></canvas><header><a href="./index.html" id="exit">‹ В меню</a>　8th Wall · тест 6.0.1</header>
+<main id="setup"><h1>Проверка движения</h1><p id="park"></p><select id="choice" aria-label="Отрезок"><option value="-1">Дома · корзина в 3 м</option></select>
+<p>Встаньте в центре ТИ или на отметке дома. Держите телефон вертикально. Разрешите камеру и датчики движения.</p>
+<label>Высота камеры над землёй, м<input id="height" type="number" min=".5" max="2.4" step=".05" value="1.50" style="width:70px;font-size:16px;margin:8px"></label>
+<button id="start" disabled>Загружаю движок…</button><p id="error" role="alert"></p>
+<small>Эксперимент не меняет раунд и координаты парка. Дальность берём из схемы. Высоту земли оцениваем по введённой высоте телефона.<br>XR Engine © 2026 Niantic Spatial, Inc. <a href="engine/license.txt">Лицензия и отказ от гарантий</a></small></main>
+<i id="aim" hidden>＋</i><footer id="panel" hidden><div id="info"></div><button id="lock">Совместить с корзиной</button></footer>
+<script src="engine/three.js"></script>
+<script async src="engine/xr.js" data-preload-chunks="slam"></script>
+<script type="module" src="trial.js?v=641"></script></html>
